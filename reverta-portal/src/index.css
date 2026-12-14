@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
+@import './styles/components.css' layer(components);
 
 /* Follow the OS theme unless a page pins one with data-theme. */
 @media (prefers-color-scheme: dark) {
@@ -78,8 +79,4 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
-}
-
-@utility rv-figure {
-  font-variant-numeric: tabular-nums;
 }
