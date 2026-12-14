@@ -1,0 +1,18 @@
+package models
+
+import "time"
+
+// Notification is an in-app message. Link is a portal or admin path, built when the notification is created.
+type Notification struct {
+	ID        int64      `json:"id"`
+	UserID    int64      `json:"user_id"`
+	Type      string     `json:"type"`
+	Message   string     `json:"message"`
+	Link      *string    `json:"link"`
+	ReadAt    *time.Time `json:"read_at"`
+	CreatedAt time.Time  `json:"created_at"`
+
+	User *User `json:"user,omitzero" model:"belongs_to"`
+}
+
+func (n Notification) IsRead() bool { return n.ReadAt != nil }
