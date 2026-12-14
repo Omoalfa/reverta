@@ -1,0 +1,160 @@
+/* Reverta — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #f7f5f0; /* Parchment. App and page background. */
+  --surface: #ffffff; /* Cards, tables, modals, inputs. */
+  --line: #e3ded3; /* Dividers, table rules, input borders, card borders (cards have no shadow). */
+  --ink: #14201c; /* Body text and headings, on bg, surface and every -soft tint. */
+  --ink-muted: #5b6b65; /* Labels, helper text, timestamps, icons; on bg and surface. */
+  --primary: #0e5e4a; /* Canopy Green. Primary buttons, links, active nav, focus ring, logo. As text on bg, surface, primary-soft. */
+  --primary-hover: #0b4d3d; /* Hover and pressed state of primary fills. */
+  --primary-soft: #e2eee9; /* Tinted background behind primary text: selected rows, the Leasing badge, highlighted best value in proposal comparison. */
+  --on-primary: #ffffff; /* Text and icons on a primary fill. Never hard-code white. */
+  --secondary: #a84e29; /* Laterite. Property accents, map pins, secondary highlights; as text on bg, surface, secondary-soft. */
+  --secondary-soft: #f5e6de; /* Tinted background behind secondary text. */
+  --escrow: #c9971c; /* Escrow Gold. Only for money held in escrow: balance fills, released bars, escrow icons. Never text on light surfaces (2.4:1). */
+  --escrow-soft: #f4e9d0; /* Background of escrow cards; text on it is ink. */
+  --success: #1a7a43; /* Verified title, rent paid, milestone approved; as text on bg, surface, success-soft. */
+  --success-soft: #e5f2ea; /* Badge background behind success text. */
+  --warning: #8f5c15; /* Pending review, partial payment, awaiting approval; as text on bg, surface, warning-soft. */
+  --warning-soft: #f6ecd9; /* Badge background behind warning text. */
+  --danger: #b23226; /* Overdue rent, rejected title, destructive actions; as text on bg, surface, danger-soft. */
+  --danger-soft: #f7e3e0; /* Badge background behind danger text. */
+  --info: #1f55d0; /* Neutral notices and the In deal state; as text on bg, surface, info-soft. */
+  --info-soft: #e4ecfc; /* Badge background behind info text. */
+  --focus-ring: var(--primary); /* Keyboard focus outline: 2px solid, 2px offset. An alias of primary. */
+  --shadow-overlay: 0 8px 24px rgba(20, 32, 28, 0.12); /* Only for floating layers: modals, menus, toasts. Cards use a line border, not a shadow. */
+}
+[data-theme="dark"] {
+  --bg: #0f1513;
+  --surface: #17201d;
+  --line: #2a3531;
+  --ink: #e8eeeb;
+  --ink-muted: #9aaba4;
+  --primary: #3fb28f;
+  --primary-hover: #5cc4a3;
+  --primary-soft: #173a30;
+  --on-primary: #0f1513;
+  --secondary: #e07b52;
+  --secondary-soft: #3a2419;
+  --escrow: #e5b53a;
+  --escrow-soft: #33290f;
+  --success: #4cc27f;
+  --success-soft: #163323;
+  --warning: #e0a84a;
+  --warning-soft: #3a2e17;
+  --danger: #ef6b5e;
+  --danger-soft: #3a1f1c;
+  --info: #6b9bf5;
+  --info-soft: #1c2742;
+  --focus-ring: var(--primary);
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+:root {
+  --space-1: 4px; /* Icon to label gap. */
+  --space-2: 8px; /* Tight gaps inside badges and button groups. */
+  --space-3: 12px; /* Gaps between form label, field and helper. */
+  --space-4: 16px; /* Card padding on mobile; default stack gap. */
+  --space-5: 24px; /* Card padding on desktop; grid gutters. */
+  --space-6: 32px; /* Gaps between page sections. */
+  --space-7: 48px; /* Large section spacing. */
+  --space-8: 64px; /* Page top and bottom margins on marketing pages. */
+  --radius-sm: 6px; /* Buttons and inputs. */
+  --radius-md: 12px; /* Cards, modals, the logo tile at small sizes. */
+  --radius-pill: 999px; /* Badges, pills, progress bars. */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-h1: 700 38px/44px var(--font-display); /* Page titles on marketing and dashboards. */
+  --text-h2: 700 30px/38px var(--font-display); /* Section titles. */
+  --text-h3: 700 24px/32px var(--font-display); /* Card and panel titles. */
+  --text-h4: 600 20px/28px var(--font-display); /* Sub-sections, tab headings. */
+  --text-body: 400 16px/24px var(--font-sans); /* Default reading text. */
+  --text-body-sm: 400 14px/20px var(--font-sans); /* Table cells, dense UI, helper text. */
+  --text-label: 500 14px/20px var(--font-sans); /* Form labels, buttons, nav items. */
+  --text-caption: 500 12px/16px var(--font-sans); /* Badges, overlines, timestamps. */
+  --text-figure-lg: 600 30px/36px var(--font-sans); /* Stat cards and escrow balance. Always with tabular numerals (rv-figure). */
+  --text-figure: 600 16px/24px var(--font-sans); /* Money and counts inside tables and cards, tabular numerals. */
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.h4 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.figure-lg {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.figure {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("fonts/PlusJakartaSans-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

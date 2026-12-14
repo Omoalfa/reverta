@@ -1,0 +1,222 @@
+{
+  "manifestVersion": 3,
+  "name": "Reverta",
+  "namespace": "Reverta",
+  "files": [
+    "assets/Applications/README.md",
+    "assets/Logos/README.md",
+    "components/Badge/README.md",
+    "components/Button/README.md",
+    "components/EscrowCard/README.md",
+    "components/MilestoneTimeline/README.md",
+    "components/StatCard/README.md",
+    "components/bundle.css",
+    "fonts/Inter-Variable.woff2",
+    "fonts/PlusJakartaSans-Variable.woff2",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Badge",
+      "group": "Status",
+      "summary": "Badges show a record's state in one or two words, with a tinted pill, a dot and matching text."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Buttons trigger one action, labelled with a verb in sentence case (\"Submit proposal\", \"Approve milestone\")."
+    },
+    {
+      "name": "EscrowCard",
+      "group": "Money",
+      "summary": "The escrow card shows the money held for a deal: the current balance, and how much of the total deposited has been released to milestones."
+    },
+    {
+      "name": "MilestoneTimeline",
+      "group": "Deals",
+      "summary": "The milestone timeline lists a deal's construction milestones in order, each with its release amount, state and the next thing that happens."
+    },
+    {
+      "name": "StatCard",
+      "group": "Data display",
+      "summary": "A stat card shows one headline number with its label above and a short context line below, used in dashboard rows of three or four."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "order": [
+        "reverta-logo.svg",
+        "reverta-logo-stacked.svg",
+        "reverta-logo-on-green.svg",
+        "reverta-logo-on-dark.svg",
+        "reverta-logo-mono-ink.svg",
+        "reverta-mark.svg",
+        "reverta-symbol.svg",
+        "reverta-wordmark.svg",
+        "app-icon-512.png",
+        "favicon-32.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/reverta-logo.svg",
+          "id": "f530be0cd42ecc4e52fc1a39b7e8d43d"
+        },
+        {
+          "path": "assets/Logos/reverta-logo-stacked.svg",
+          "id": "25ca30945a9d20f298d7bae1d03649ef"
+        },
+        {
+          "path": "assets/Logos/reverta-logo-on-green.svg",
+          "id": "708d10b28060b2236cddf03ddc758e0c"
+        },
+        {
+          "path": "assets/Logos/reverta-logo-on-dark.svg",
+          "id": "f7d85d609049054ae2fd9ec8e4bf25ec"
+        },
+        {
+          "path": "assets/Logos/reverta-logo-mono-ink.svg",
+          "id": "2945496bcc7112c047b5c83d8da21dbd"
+        },
+        {
+          "path": "assets/Logos/reverta-mark.svg",
+          "id": "b493eb743c05a236eb45c33da92b3f0e"
+        },
+        {
+          "path": "assets/Logos/reverta-symbol.svg",
+          "id": "b143957113ef5d347a142d1f4d552ed7"
+        },
+        {
+          "path": "assets/Logos/reverta-wordmark.svg",
+          "id": "1ac7edd8eb1422be59d9cc5d5bb296ba"
+        },
+        {
+          "path": "assets/Logos/app-icon-512.png",
+          "id": "203aa3d7b8e88231e67e6ef7ef90590f"
+        },
+        {
+          "path": "assets/Logos/favicon-32.png",
+          "id": "c95c12cdd99b151101faf0052bf8af30"
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "tile": "l",
+      "order": [
+        "og-image-1200x630.png",
+        "social-avatar-400.png",
+        "business-card-front.png",
+        "business-card-back.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Applications/og-image-1200x630.png",
+          "id": "f42d650a04fa8731e9d893c6742bd570"
+        },
+        {
+          "path": "assets/Applications/social-avatar-400.png",
+          "id": "3809c64237901360399d9b6630f65c4a"
+        },
+        {
+          "path": "assets/Applications/business-card-front.png",
+          "id": "20c6a422f4ec35e4ffdc628c359c19e2"
+        },
+        {
+          "path": "assets/Applications/business-card-back.png",
+          "id": "b8034011ea1a34ae843c56cb60abfd33"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Applications/business-card-back.png": {
+        "store": "blob",
+        "id": "b8034011ea1a34ae843c56cb60abfd33",
+        "bytes": 21757,
+        "type": "image/png"
+      },
+      "assets/Applications/business-card-front.png": {
+        "store": "blob",
+        "id": "20c6a422f4ec35e4ffdc628c359c19e2",
+        "bytes": 17103,
+        "type": "image/png"
+      },
+      "assets/Applications/og-image-1200x630.png": {
+        "store": "blob",
+        "id": "f42d650a04fa8731e9d893c6742bd570",
+        "bytes": 35694,
+        "type": "image/png"
+      },
+      "assets/Applications/social-avatar-400.png": {
+        "store": "blob",
+        "id": "3809c64237901360399d9b6630f65c4a",
+        "bytes": 6227,
+        "type": "image/png"
+      },
+      "assets/Logos/app-icon-512.png": {
+        "store": "blob",
+        "id": "203aa3d7b8e88231e67e6ef7ef90590f",
+        "bytes": 16049,
+        "type": "image/png"
+      },
+      "assets/Logos/favicon-32.png": {
+        "store": "blob",
+        "id": "c95c12cdd99b151101faf0052bf8af30",
+        "bytes": 1041,
+        "type": "image/png"
+      },
+      "assets/Logos/reverta-logo-mono-ink.svg": {
+        "store": "blob",
+        "id": "2945496bcc7112c047b5c83d8da21dbd",
+        "bytes": 2972,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-logo-on-dark.svg": {
+        "store": "blob",
+        "id": "f7d85d609049054ae2fd9ec8e4bf25ec",
+        "bytes": 3110,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-logo-on-green.svg": {
+        "store": "blob",
+        "id": "708d10b28060b2236cddf03ddc758e0c",
+        "bytes": 3110,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-logo-stacked.svg": {
+        "store": "blob",
+        "id": "25ca30945a9d20f298d7bae1d03649ef",
+        "bytes": 3075,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-logo.svg": {
+        "store": "blob",
+        "id": "f530be0cd42ecc4e52fc1a39b7e8d43d",
+        "bytes": 3038,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-mark.svg": {
+        "store": "blob",
+        "id": "b493eb743c05a236eb45c33da92b3f0e",
+        "bytes": 519,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-symbol.svg": {
+        "store": "blob",
+        "id": "b143957113ef5d347a142d1f4d552ed7",
+        "bytes": 417,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/reverta-wordmark.svg": {
+        "store": "blob",
+        "id": "1ac7edd8eb1422be59d9cc5d5bb296ba",
+        "bytes": 2627,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 116739
+  }
+}

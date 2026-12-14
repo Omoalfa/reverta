@@ -1,0 +1,229 @@
+# Reverta MVP: development plan
+
+Source material: `docs/Reverta Brand, PRD & PDD.pdf` (PRD/PDD, 12 Dec 2026) and `design specs/` (tokens, fonts, logos, `rv-` component CSS).
+Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 19 + TypeScript + Vite + Tailwind v4** frontends, on PostgreSQL. The PDD's Next.js recommendation is dropped.
+
+---
+
+## 1. Architecture
+
+There are three audiences and two frontends. One Go backend serves both.
+
+| Surface | Users | Tech | Served from | Auth |
+| --- | --- | --- | --- | --- |
+| **Landing** | public | Inertia + React (inside the Go app) | `reverta.ng/` | none |
+| **Admin** | Reverta ops | Inertia + React (inside the Go app) | `reverta.ng/admin` | session cookie (framework `web` group, CSRF) |
+| **Portal** | landowners, developers | standalone Vite SPA (React Router + TanStack Query) | `app.reverta.ng` (static hosting) | bearer token against the JSON API |
+| **API** | the portal (later: mobile) | Go handlers in `routes/api.go` | `reverta.ng/api/v1` | `auth.Via(tokens.User)` request guard |
+
+Why it's split this way:
+- **Landowners and developers share one SPA.** The deal room (overview, milestones, escrow, documents, lease) is the same screen for both, with role-gated actions. Two separate apps would duplicate the most polished screens of the demo. Each role gets its own navigation and home (`/owner`, `/dev`) inside the same build.
+- **Admin stays in Inertia.** Admin screens are internal, form-heavy and low-traffic, so session auth, server-side validation and no API work make them the cheapest to build.
+- **Bearer tokens for the portal.** `routes/api.go` is the framework's stateless group: JSON errors, CORS enabled for `/api` by default, and a documented request-guard pattern. It also covers a future mobile app.
+  - Mitigations: opaque random tokens stored as SHA-256 hashes, an expiry (30 days, sliding), revocation on logout, and a strict CSP on the SPA.
+  - *Alternative:* HttpOnly session cookies, with the SPA and API on the same site and `AllowSameSite` CSRF. This is safer against XSS, but the JSON-on-`web`-group behaviour isn't documented as clearly. We can revisit it before a real pilot.
+- **One account has one role** (PRD). The portal refuses admin logins, and the admin area refuses landowners and developers.
+- **Business rules live once, in Go `actions/`.** Both the API handlers and the admin Inertia handlers call the same actions, so the two backends can't drift.
+
+## 2. Repo layout (monorepo)
+
+```
+reverta-backend/          Go app (Laravel for Go), created with `laravel new`; its own package.json for the Inertia build
+  AGENTS.md, .agents/     framework conventions and skills, shipped by the installer
+  bootstrap/app.go        routes, middleware (CORS origins, CSRF), migrations, seeders, schedule
+  routes/web.go           landing + /admin Inertia routes
+  routes/api.go           /api/v1 JSON routes for the portal
+  handlers/               flat packages; API ones prefixed by resource, admin ones prefixed "admin"
+  actions/                domain operations in transactions: proposals.go, milestones.go,
+                          escrow.go, leasing.go, activity.go, notify.go
+  models/                 one file per model, with enums and policy abilities
+  resources/              JSON shapes per model (what the API returns), see §5
+  database/{migrations,factories,seeders}/
+  commands/               rent:generate, deals:handover, tokens:prune, schedule.go
+  resources/js/           Inertia pages: Landing, Admin/*
+  tests/feature/          Go HTTP tests: api_*_test.go, admin_*_test.go
+
+reverta-portal/           Vite + React SPA for landowners and developers (dev server :5174, proxies /api → :8000)
+  src/styles/             tokens.css + fonts (copied unchanged from design specs)
+  src/app/                router, providers (QueryClient, Auth), route guards
+  src/api/                fetch client (base URL, bearer token, 401 → logout), typed endpoints, types.ts
+  src/features/           auth, owner, developer, properties, proposals, deals, escrow, lease, notifications
+  src/layouts/            PortalShell (sidebar / bottom tabs / top bar), DealLayout
+  vitest + MSW tests
+
+packages/ui/              (introduced when the admin UI starts) shared design system for both apps
+  tokens.css, fonts, Tailwind theme preset, rv-bundle.css
+  components: Button, Badge, StatCard, EscrowCard, MilestoneTimeline, ComparisonGrid, LedgerTable,
+              CountdownCard, DocumentTile, EmptyState, NairaInput, PhoneInput, Stepper, skeletons,
+              shadcn/ui primitives (Dialog, Tabs, Dropdown, Sheet, Toast, Table, Input)
+  lib/format.ts           formatNaira(kobo), formatDate → "3 Dec 2026", formatPct(bps)
+
+docs/, design specs/      unchanged
+```
+
+Postgres is provided by the developer (not Docker); point `DATABASE_URL` in `reverta-backend/.env` at it.
+
+**Working style:** the build goes in small steps. Each step is one reviewable change (a migration, a handler and its test, a page), it ends green, and it's handed over for review before the next step starts.
+
+## 3. Cross-cutting rules
+
+| Concern | Rule |
+| --- | --- |
+| Money | `int64` kobo in the DB, Go and JSON (`*_kobo` fields). Only `formatNaira` in `packages/ui` converts. Display `₦12,500,000` with tabular numerals. |
+| Percentages | Owner rent share as **basis points** (`3000` = 30.00 %). |
+| Dates | `date.Now(ctx)` only. JSON uses ISO 8601. The UI shows `3 Dec 2026`. Rent `period` = `YYYY-MM`. |
+| State transitions | Only in `actions/`, inside `db.Transaction`. Each one checks role and state, writes `activity_logs` and creates notifications. An illegal transition returns `422` with a message. |
+| Concurrency | `LockForUpdate` on the deal row (approval, deposit) and the property row (acceptance). |
+| Authorization | Policy abilities in model files. Cross-tenant access returns **404**. Route groups are guarded by role middleware. API responses include `can` flags (`can.approve`, `can.submit`), so the SPA never re-implements rules. |
+| API conventions | `/api/v1`. Error shape: `{message, errors: {field: [..]}}` with `422` for validation, `401`, `403`, `404`. Lists are paginated `{data, meta}`. |
+| Escrow ledger | Append-only: there's no update or delete path, a `CHECK (amount_kobo > 0)` and a DB trigger that rejects UPDATE/DELETE. Balance = deposits − releases − refunds, via `SUM`. |
+| Files | Photos go on a public disk. Title documents and milestone evidence go on a **private** disk. The API returns **short-lived signed URLs** (an `<img>` or `<a>` can't send a bearer header). Admin gets the same through its session. Local disk in dev, Cloudflare R2 in prod. |
+| Copy | Sentence case, no exclamation marks or emoji, and every empty state names the next step. |
+
+## 4. Data model (migrations)
+
+All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
+
+| Table | Columns | Constraints / notes |
+| --- | --- | --- |
+| users | name, email, phone, password, role (`landowner`/`developer`/`admin`) | unique email; admins seeded only |
+| api_tokens | user_id, token_hash, name, last_used_at, expires_at | unique token_hash; pruned daily |
+| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`) | index (status, title_status, state, city) |
+| property_photos | property_id, path, position | public disk |
+| property_documents | property_id, type (`c_of_o`/`survey`/`deed`/`other`), path, original_name, mime, size | private disk |
+| proposals | property_id, developer_id, lease_years, development_plan, units_planned, unit_types, construction_months, upfront_payment_kobo, owner_share_bps, escrow_commitment_kobo, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
+| deals | proposal_id, property_id, owner_id, developer_id, status (`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at | unique proposal_id; partial unique property_id WHERE status <> 'handed_over' |
+| milestones | deal_id, name, position, release_amount_kobo, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at | unique (deal_id, position) |
+| milestone_evidence | milestone_id, path, original_name, mime | private disk |
+| escrow_entries | deal_id, milestone_id NULL, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only |
+| deal_documents | deal_id, type (`agreement`/`approval`/`other`), path, uploaded_by | DL-5 |
+| units | deal_id, label, unit_type, monthly_rent_kobo | |
+| tenancies | unit_id, tenant_name, tenant_phone, start_date, end_date | |
+| rent_payments | tenancy_id, period, amount_due_kobo, amount_paid_kobo, paid_at | unique (tenancy_id, period). Status is **derived**: paid / partial / overdue (unpaid after the grace day, default 5) / upcoming |
+| notifications | user_id, type, message, link (portal or admin path), read_at | in-app only |
+| activity_logs | deal_id, actor_id, action, detail (jsonb) | DL-6 |
+| sessions, cache, jobs, password_reset_tokens | framework | |
+
+**Default milestones:** Agreement signed 10 %, Approvals obtained 15 %, Foundation 20 %, Structure 25 %, Finishing 20 %, Ready for leasing 10 % of `escrow_commitment`. The rounding remainder goes to the last milestone, and due dates are spread over `construction_months` from the acceptance date.
+
+## 5. Backend
+
+### Core actions (shared by API and admin)
+
+- `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal `pending`. Then set the proposal to accepted, reject the other pending proposals, set the property to `in_deal`, create the deal as `active` and generate the milestones. Write the activity log and the notifications.
+- `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
+- `ReturnMilestone`: `submitted` → `pending`, with a note.
+- `ApproveMilestone`: lock the deal. If the balance is lower than the amount, return `ErrInsufficientBalance` (API `422`, code `insufficient_balance`). Otherwise approve and write the release entry in the same transaction. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
+- `RecordDeposit` (admin), `RecordRentPayment` (rejects over-payment).
+- `GenerateRentRecords`: idempotent upsert. Runs when a tenancy is created and daily through `rent:generate` (LS-5).
+- `LeaseSummary`: expected vs collected by month, the overdue list, owner share (collected × bps / 10000), and the countdown to `lease_end`.
+- `Handover`: `leasing` → `handed_over`, property → `handed_back`. Runs from the admin action and daily through `deals:handover`.
+- `IssueToken`, `RevokeToken`.
+
+### Portal API (`routes/api.go`, prefix `/api/v1`)
+
+| Method and path | Role | Handler pkg | Req |
+| --- | --- | --- | --- |
+| POST /auth/register, /auth/login; DELETE /auth/session; GET /me | public / any | `registrations`, `tokens`, `me` | AU-1, AU-2 |
+| POST /auth/forgot-password, /auth/reset-password | public | `passwordresets` (reset link points to the portal) | AU-4 |
+| GET /owner/dashboard, GET /dev/dashboard | owner / dev | `ownerdashboard`, `developerdashboard` | |
+| GET, POST /properties; GET, PATCH /properties/:id | owner (own), dev (listed, verified/pending) | `properties` (role-scoped Index, edit lock) | PR-1, 3, 4, 5 |
+| POST, DELETE /properties/:id/photos, /documents (multipart) | owner | `propertyphotos`, `propertydocuments` | PR-1, PR-2 |
+| GET /properties/:id/proposals | owner | `propertyproposals.Index` (comparison payload incl. best-per-row) | PP-3 |
+| POST /properties/:id/proposals; GET /proposals | dev | `proposals` | PP-1, PP-2 |
+| POST /proposals/:id/acceptance, /rejection, /withdrawal | owner / owner / dev | `acceptances`, `rejections`, `withdrawals` | PP-2, 4, 5 |
+| GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
+| GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
+| POST /milestones/:id/submission (multipart), /approval, /return | dev / owner / owner | `milestonesubmissions`, `milestoneapprovals`, `milestonereturns` | DL-3, DL-4, ES-2, LS-1 |
+| POST /deals/:id/documents | parties | `dealdocuments` | DL-5 |
+| POST /deals/:id/units; PATCH /units/:id; POST /units/:id/tenancies; POST /tenancies/:id/payments | dev | `units`, `tenancies`, `rentpayments` | LS-2, LS-3 |
+| GET /notifications (+ unread count); PATCH /notifications/:id; POST /notifications/read-all | any | `notifications` | NT-1, NT-2 |
+| GET /files/:signed | signed URL | `files` (streams from the private disk) | PR-2, DL-3 |
+
+### Admin (`routes/web.go`, Inertia, session)
+
+| Route | Handler pkg | Req |
+| --- | --- | --- |
+| GET / (landing), GET /og meta | `landing` | |
+| GET/POST /admin/login, POST /admin/logout | `adminsessions` | AU-2 |
+| GET /admin/verification, /admin/verification/:property; POST /admin/properties/:id/title-review | `admintitlereviews` | VR-1, VR-2 |
+| GET /admin/deals, /admin/deals/:id; POST /admin/deals/:id/escrow-deposits | `admindeals`, `adminescrowdeposits` | ES-1 |
+| POST /admin/deals/:id/handover | `adminhandovers` | rule 8 |
+| GET /admin/notifications | `adminnotifications` | NT-1 |
+
+## 6. Frontends
+
+### Shared design system (`packages/ui`)
+- Copy `tokens.css` and the fonts. A Tailwind v4 theme maps the tokens to utilities (`bg-surface`, `text-ink`, `border-line`, `bg-escrow-soft`…), plus the spacing, radius, type scale and the 640/1024/1280 breakpoints. Light/dark follows `prefers-color-scheme` plus `data-theme`. No raw hex anywhere.
+- Turn the five `rv-` components into typed React components, keeping the `rv-` classes, and add the composite components from §2. shadcn/ui primitives are re-themed with the tokens. Lucide icons at 20 px, 1.5 stroke.
+- The package is consumed as source by both Vite builds, with no separate build step.
+
+### Portal (`/portal`): landowner and developer screens
+- **Stack:** React Router (data routers), TanStack Query (server state, polling the unread count every 30 s), React Hook Form + Zod (client checks; the server stays authoritative and its 422 errors map onto fields).
+- **Auth:** the token is kept in memory and in `localStorage`. On a `401` the portal clears the token and redirects to `/login`. Route guards redirect by role.
+- **Routes** (PDD routes kept):
+  - Public: `/login`, `/signup` (role picker cards, +234 phone), `/forgot-password`, `/reset-password`.
+  - Landowner: `/owner`, `/owner/properties`, `/owner/properties/new`, `/owner/properties/:id/edit` (stepped form), `/owner/properties/:id/proposals` (comparison grid).
+  - Developer: `/dev`, `/dev/properties` (filters, verified-only on), `/dev/properties/:id`, `/dev/properties/:id/propose` (live summary panel), `/dev/proposals`.
+  - Shared: `/deals`, `/deals/:id` + tabs `milestones`, `escrow`, `documents`, `lease` (nested routes under `DealLayout`), `/notifications`.
+- **Polish targets:**
+  - ComparisonGrid and the deal room.
+  - Skeletons and empty states for every list, the locked-property state, and the insufficient-balance state (Approve disabled with its reason).
+  - Optimistic updates only for marking notifications read. Money-moving actions wait for the server.
+- **Dev:** Vite proxies `/api` → `localhost:8000`, so there's no CORS in development.
+
+### Inertia app (inside the Go repo)
+- **Landing:** tagline, how it works in 3 steps, and CTAs to `app.reverta.ng/signup?role=landowner|developer`. OG image and favicon come from `design specs/assets`.
+- **Admin:** verification queue with document viewer and verify/reject dialog, the all-deals list with the escrow deposit form and handover action, and notifications. It uses `packages/ui`, so it looks the same as the portal.
+
+## 7. Phases
+
+Every phase ends green: `go test ./...`, `go vet ./...`, `npm run types:check` and `npm run check` in all workspaces, and `vitest`. Each phase adds factories and seed data so the product stays demoable.
+
+| # | Phase | Scope | Done when |
+| --- | --- | --- | --- |
+| 0 | **Foundation** (1.5 days) | Done: `reverta-backend` (`laravel new`) and the `reverta-portal` starter (Vite, React, TS, Tailwind with design tokens, fonts, logo, `/api` proxy, API health check). Next: router, query client, API client, PortalShell; Inertia AdminShell and a landing stub; CORS origins plus env config; `git init` and GitHub Actions CI | Both apps render the styled shell in light and dark mode; the portal reaches `/api/v1/health` through the proxy; CI green |
+| 1 | **Auth and roles** (1.5 days) | AU-1 to AU-3, AU-4: API register/login/logout/me with hashed tokens; role guards for API and admin; admin session login; seeded admin; portal signup with role picker, login and guards | Go tests: tokens issued, hashed, expired and revoked; each role reaches only its own routes; admins rejected by the API login and portal users by the admin login. Portal: the full sign-up → home flow |
+| 2 | **Properties and title verification** (2 days) | PR-1 to PR-5 (API plus portal stepped form, list, browse with filters, detail); uploads; signed file URLs; VR-1 to VR-3 (admin queue, viewer, verify/reject; status and note visible to the owner) | Landowner lists, admin verifies, developer finds it with filters. Tests cover isolation (404s), the edit lock and signed URL expiry |
+| 3 | **Proposals** (1.5 days) | PP-1 to PP-5; proposal form with live summary; comparison grid; acceptance transaction plus milestone generation (DL-2) | Tests: one pending per developer (including concurrent submits), withdraw rules, acceptance atomicity, milestone sums |
+| 4 | **Deal room, milestones and escrow** (2 days) | DL-1, DL-3, DL-4, DL-6; ES-1 (admin deposit) to ES-3; deal status transitions; insufficient-balance guard end to end | Tests: submit, return, resubmit, approve; release in the same transaction; insufficient balance leaves the state untouched; the ledger can't be edited |
+| 5 | **Leasing** (1.5 days) | LS-1 to LS-5; units, tenancies, payments; rent generation command plus schedule; lease tab with rent grid, overdue list, owner share and countdown; admin handover | Tests with `client.Travel`: overdue after the grace day, owner share maths, lease dates, handover |
+| 6 | **Dashboards, notifications and documents** (1 day) | Owner and developer dashboards; NT-1, NT-2 in the portal and admin; DL-5 | Every transition notifies the right users; the badge updates through polling |
+| 7 | **Demo data, polish and deploy** (1.5 days) | Demo seeder (2 landowners, 3 developers, 8 properties, competing proposals, one deal mid-construction, one in leasing with 12 months of rent and an overdue tenant); states, mobile and a11y pass; Playwright run of the demo script across the portal and admin; deploy; rehearse twice | The 15-minute demo runs on the public URLs with no errors |
+
+That's about **12.5 working days**. The extra 2 days compared with a single Inertia app come from the API layer, token auth, SPA plumbing and the shared UI package. If the date is fixed, cut in this order: LS-5 (enter rent rows manually), NT-1/NT-2, DL-5, the DL-6 UI (keep the writes), PP-5, AU-4, PR-5.
+
+## 8. Testing
+
+- **Go:** feature tests per module.
+  - API tests use JSON assertions with a bearer token header. Admin tests use `ActingAs` and Inertia page assertions. Upload tests use `webtest.File`.
+  - Name tests after requirement IDs (`TestPP4_AcceptCreatesDeal`).
+  - Must-cover: role and tenant isolation on every route, every rejected state transition, the escrow balance never going negative, milestone sums, rent maths, token expiry and revocation.
+- **Portal:** Vitest + Testing Library + MSW for the comparison grid, proposal live summary, milestone actions, naira input and the auth guard.
+- **End to end:** one Playwright spec that follows the demo script against a seeded DB (Phase 7).
+
+## 9. Deployment
+
+| Piece | Target |
+| --- | --- |
+| Go app (API, admin, landing) | Single binary plus `public/build` in a multi-stage Docker image, on Fly.io, Render or a VPS (Laravel Cloud is the framework-native option). Web process, plus a worker for `queue:work` and the scheduler. Migrations run on deploy. |
+| Portal | `vite build` static output on Cloudflare Pages or Netlify at `app.reverta.ng`, with an SPA fallback to `index.html`. `VITE_API_URL=https://reverta.ng/api/v1`. |
+| Data | Managed Postgres (Neon or Supabase), Cloudflare R2 for files. |
+| Config | CORS `AllowedOrigins` = the portal origin only. CSP on the portal. Demo passwords go in the pitch notes, not the repo. |
+
+## 10. Risks and open questions
+
+**Risks**
+- Laravel for Go is **pre-1.0 beta**. Pin `go.laravel.com v0.3.0` and read its bundled docs, not PHP Laravel's.
+- Keeping the API contract and the SPA types in sync is manual (`portal/src/api/types.ts`). Each API test asserts the JSON shape, so drift breaks a Go test first. If drift becomes painful, move to OpenAPI and codegen.
+- Bearer tokens in `localStorage` are exposed to XSS. This is acceptable for a simulated-money demo, but revisit it (HttpOnly cookie sessions) before handling real deals.
+- Title documents are sensitive: private disk, signed short-lived URLs, no public links.
+
+**Spec gaps where this plan picks a default (please confirm)**
+1. The final milestone is called "Handover to leasing" (DL-2) and "Ready for leasing" (rule 2). The plan uses **Ready for leasing**.
+2. The milestone split is 10/15/20/25/20/10 %.
+3. "Best value" per comparison row: higher is better for upfront, share, escrow and units; lower for construction months. **Lease years is unranked.**
+4. Developers see `verified` and `pending` listings (verified-only defaults on). Rejected listings are hidden. **Proposals only on verified titles.**
+5. Property status goes `in_deal` → `developed` (leasing starts) → `handed_back` (handover).
+6. Rent records start at the tenancy start date. The grace day is 5.
+7. Domains: `reverta.ng` for landing, admin and API, and `app.reverta.ng` for the portal, pending the brand and domain checks in the PRD.
