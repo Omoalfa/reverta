@@ -13,7 +13,7 @@ func createMilestonesTable(ctx context.Context) error {
 		table.String("name")
 		table.Integer("position")
 		table.Date("due_date")
-		table.Enum("status", "pending", "submitted", "approved").Default("pending")
+		table.String("status").Length(30).Default("pending")
 		table.Text("note").Nullable()
 		table.Text("return_note").Nullable()
 		table.Timestamp("submitted_at").Nullable()

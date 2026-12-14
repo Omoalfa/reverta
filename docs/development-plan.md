@@ -92,7 +92,7 @@ Postgres is provided by the developer (not Docker); point `DATABASE_URL` in `rev
 
 ## 4. Data model (migrations)
 
-All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
+All tables have `id`, `created_at`, `updated_at`. **No database enums:** status and type columns are plain `String(...).Length(30)`, and the allowed values live in Go (typed constants in the model, validation rules on input, transitions only in `actions/`), so adding a value never needs a migration.
 
 | Table | Columns | Constraints / notes |
 | --- | --- | --- |

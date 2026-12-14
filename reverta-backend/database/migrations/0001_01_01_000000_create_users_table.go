@@ -13,7 +13,7 @@ func createUsersTable(ctx context.Context) error {
 		table.String("name")
 		table.String("email").Unique()
 		table.String("phone").Length(20)
-		table.Enum("role", "landowner", "developer", "admin")
+		table.String("role").Length(30)
 		table.Timestamp("email_verified_at").Nullable()
 		table.String("password")
 		table.RememberToken()

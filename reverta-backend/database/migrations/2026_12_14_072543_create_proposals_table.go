@@ -19,7 +19,7 @@ func createProposalsTable(ctx context.Context) error {
 		table.Integer("construction_months")
 		table.BigInteger("upfront_payment_kobo")
 		table.Integer("owner_share_bps")
-		table.Enum("status", "pending", "accepted", "rejected", "withdrawn").Default("pending")
+		table.String("status").Length(30).Default("pending")
 		table.Text("reject_reason").Nullable()
 		table.Timestamps()
 

@@ -14,7 +14,7 @@ func createDealsTable(ctx context.Context) error {
 		table.ForeignID("property_id").Constrained().RestrictOnDelete()
 		table.ForeignID("owner_id").References("users").RestrictOnDelete()
 		table.ForeignID("developer_id").References("users").RestrictOnDelete()
-		table.Enum("status", "active", "construction", "leasing", "handed_over").Default("active")
+		table.String("status").Length(30).Default("active")
 		table.Date("lease_start").Nullable()
 		table.Date("lease_end").Nullable()
 		table.Timestamp("handed_over_at").Nullable()
