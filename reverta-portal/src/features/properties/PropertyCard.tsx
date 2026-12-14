@@ -1,4 +1,5 @@
 import { Building2, CircleAlert, Landmark, MapPin, Ruler } from 'lucide-react'
+import { Link } from 'react-router'
 
 import type { Property } from '../../api/types'
 import { StatusBadge } from '../../components/StatusBadge'
@@ -8,9 +9,14 @@ import { formatNumber, label, plural } from '../../lib/format'
 export function PropertyCard({ property }: { property: Property }) {
   const cover = property.photos[0]
   const SiteIcon = property.site_condition === 'bare_land' ? Landmark : Building2
+  const editable = property.status === 'listed'
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-md border border-line bg-surface">
+    <article
+      className={`relative flex flex-col overflow-hidden rounded-md border border-line bg-surface ${
+        editable ? 'transition-colors hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus-ring)' : ''
+      }`}
+    >
       <div className="relative aspect-[16/10] bg-primary-soft">
         {cover ? (
           <img src={cover.url} alt="" loading="lazy" className="size-full object-cover" />
@@ -27,7 +33,16 @@ export function PropertyCard({ property }: { property: Property }) {
 
       <div className="flex flex-1 flex-col gap-3 p-4 md:p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="text-h4">{property.title}</h2>
+          <h2 className="text-h4">
+            {editable ? (
+              // The link covers the whole card, so the card is one target.
+              <Link to={`/owner/properties/${property.id}/edit`} className="after:absolute after:inset-0 focus:outline-none">
+                {property.title}
+              </Link>
+            ) : (
+              property.title
+            )}
+          </h2>
           <p className="flex items-center gap-1 text-body-sm text-ink-muted">
             <MapPin size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
             {property.area}, {property.city}, {property.state}
@@ -68,6 +83,9 @@ export function PropertyCard({ property }: { property: Property }) {
 // The one line that says what happens next for this listing.
 function Standing({ property }: { property: Property }) {
   if (property.status !== 'listed') return <>In a deal. The listing can no longer be edited.</>
+  if (property.title_status === 'pending' && !property.documents?.length) {
+    return <span className="text-label text-warning">Add your title documents so Reverta can check the title.</span>
+  }
   if (property.title_status === 'pending') return <>Reverta is checking the title. Developers see it once verified.</>
   if (property.title_status === 'rejected') return <>Hidden from developers until the title is fixed.</>
 

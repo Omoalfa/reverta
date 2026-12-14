@@ -70,3 +70,42 @@ export async function api<T>(path: string, options: { method?: string; body?: un
 
   return body as T
 }
+
+// Sends a multipart form, reporting progress from 0 to 1. Uses XHR because fetch can't report upload progress.
+export function upload<T>(path: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `/api/v1${path}`)
+    xhr.setRequestHeader('Accept', 'application/json')
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.responseType = 'json'
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total)
+    }
+    xhr.onerror = () => reject(new Error('Could not reach Reverta. Check your connection.'))
+    xhr.onload = () => {
+      const body = xhr.response ?? {}
+      if (xhr.status === 401) {
+        setToken(null)
+        reject(new ApiError(401, 'Your session has ended. Log in again.'))
+      } else if (xhr.status === 413) {
+        reject(new ApiError(413, 'That file is too large.'))
+      } else if (xhr.status === 422) {
+        reject(new ValidationError(body.message ?? 'Check the file and try again.', body.errors ?? {}))
+      } else if (xhr.status >= 400) {
+        reject(new ApiError(xhr.status, body.message ?? 'The upload failed. Try again.'))
+      } else {
+        resolve(body as T)
+      }
+    }
+
+    xhr.send(form)
+  })
+}
+
+// The first message for any field: what an upload or a form shows when it has one error to show.
+export function firstError(error: Error | null) {
+  if (error instanceof ValidationError) return Object.values(error.errors)[0]?.[0] ?? error.message
+  return error?.message ?? null
+}

@@ -1,13 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Navigate, RouterProvider, createBrowserRouter } from 'react-router'
+import { Navigate, RouterProvider, createBrowserRouter, type Location } from 'react-router'
 
 import './index.css'
 import { LoginPage } from './features/auth/LoginPage'
 import { SignupPage } from './features/auth/SignupPage'
 import { RequireAuth, RequireGuest, RequireRole, RoleHome } from './features/auth/guards'
 import { NotificationsPage } from './features/notifications/NotificationsPage'
+import { EditPropertyPage, NewPropertyPage } from './features/properties/form/PropertyFormPage'
 import { MyPropertiesPage } from './features/properties/MyPropertiesPage'
 import { PortalShell } from './layouts/PortalShell'
 
@@ -36,8 +37,15 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to="/owner/properties" replace /> },
               { path: 'properties', element: <MyPropertiesPage />, handle: { title: 'My properties' } },
-              // The listing detail page comes next; until then a notification's link lands on the list.
-              { path: 'properties/:id', element: <Navigate to="/owner/properties" replace /> },
+              { path: 'properties/new', element: <NewPropertyPage />, handle: { title: 'List a property' } },
+              {
+                path: 'properties/:id/edit',
+                element: <EditPropertyPage />,
+                // A listing saved moments ago is still being listed: its photos and documents come next.
+                handle: { title: (location: Location) => (location.state?.created ? 'List a property' : 'Edit listing') },
+              },
+              // Until the listing page exists, a notification's link opens the listing's form.
+              { path: 'properties/:id', element: <Navigate to="edit" replace /> },
             ],
           },
         ],

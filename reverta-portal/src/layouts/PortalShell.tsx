@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { NavLink, Outlet, useMatches } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatches, type Location } from 'react-router'
 
 import markUrl from '../assets/reverta-mark.svg'
 import { Logo } from '../components/Logo'
@@ -8,11 +8,13 @@ import { AvatarMenu } from './AvatarMenu'
 import { navigation } from './navigation'
 import { NotificationBell } from './NotificationBell'
 
-// The page title comes from the matched route's handle, so the top bar and the browser tab always agree.
+// The page title comes from the matched route's handle, a string or a function of the location,
+// so the top bar and the browser tab always agree.
 function usePageTitle() {
   const matches = useMatches()
-  const handle = matches.at(-1)?.handle as { title?: string } | undefined
-  return handle?.title ?? ''
+  const location = useLocation()
+  const title = (matches.at(-1)?.handle as { title?: string | ((location: Location) => string) } | undefined)?.title
+  return typeof title === 'function' ? title(location) : (title ?? '')
 }
 
 // Desktop: a sidebar with the role's navigation. Mobile: a bottom tab bar. Both: a top bar with the page
