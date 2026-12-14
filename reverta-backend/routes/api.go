@@ -8,6 +8,8 @@ import (
 
 	"app/handlers/apitokens"
 	"app/handlers/me"
+	"app/handlers/notificationcounts"
+	"app/handlers/notifications"
 	"app/handlers/properties"
 	"app/handlers/propertydocuments"
 	"app/handlers/propertyphotos"
@@ -23,6 +25,11 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal := route.Middleware(auth.Via(apitokens.User))
 	portal.Get("/me", me.Show)
 	portal.Delete("/auth/session", tokens.Destroy)
+
+	portal.Get("/notifications", notifications.Index)
+	portal.Patch("/notifications/{notification}", notifications.Update)
+	portal.Get("/notifications/unread", notificationcounts.Show)
+	portal.Delete("/notifications/unread", notificationcounts.Destroy)
 
 	portal.Get("/properties", properties.Index)
 	portal.Post("/properties", properties.Store)

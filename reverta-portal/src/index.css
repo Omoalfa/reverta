@@ -80,3 +80,40 @@
     outline-offset: 2px;
   }
 }
+
+/* The type scale from tokens.css, one utility per style. */
+@utility text-h1 {
+  font: var(--text-h1);
+  letter-spacing: -0.02em;
+}
+@utility text-h2 {
+  font: var(--text-h2);
+  letter-spacing: -0.02em;
+}
+@utility text-h3 {
+  font: var(--text-h3);
+  letter-spacing: -0.01em;
+}
+@utility text-h4 {
+  font: var(--text-h4);
+}
+@utility text-body {
+  font: var(--text-body);
+}
+@utility text-body-sm {
+  font: var(--text-body-sm);
+}
+@utility text-label {
+  font: var(--text-label);
+}
+@utility text-caption {
+  font: var(--text-caption);
+}
+@utility text-figure-lg {
+  font: var(--text-figure-lg);
+  font-variant-numeric: tabular-nums;
+}
+@utility text-figure {
+  font: var(--text-figure);
+  font-variant-numeric: tabular-nums;
+}

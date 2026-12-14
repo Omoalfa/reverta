@@ -74,6 +74,13 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	// Owners see how many proposals wait on each listing.
+	if models.CurrentUser(r).Role == models.Landowner {
+		query = query.WithCountQuery[models.Proposal]("proposals", func(q *model.Builder[models.Proposal]) *model.Builder[models.Proposal] {
+			return q.WhereEq("status", models.ProposalPending)
+		})
+	}
+
 	page, err := query.Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)

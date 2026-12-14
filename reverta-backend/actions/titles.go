@@ -39,7 +39,7 @@ func ReviewTitle(ctx context.Context, propertyID int64, admin *models.User, verd
 			UserID:  property.OwnerID,
 			Type:    models.NotifyTitleVerified,
 			Message: fmt.Sprintf("The title for %q is verified. Developers can now see your listing.", property.Title),
-			Link:    new(fmt.Sprintf("/properties/%d", property.ID)),
+			Link:    new(fmt.Sprintf("/owner/properties/%d", property.ID)),
 		}
 		if verdict == models.TitleRejected {
 			notification.Type = models.NotifyTitleRejected

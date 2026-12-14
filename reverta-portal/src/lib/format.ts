@@ -1,0 +1,61 @@
+// How the portal writes values: sentence-case labels, dates as "3 Dec 2026", money as ₦12,500,000.
+
+const labels: Record<string, string> = {
+  landowner: 'Property owner',
+  developer: 'Developer',
+  residential: 'Residential',
+  commercial: 'Commercial',
+  mixed_use: 'Mixed use',
+  industrial: 'Industrial',
+  bare_land: 'Bare land',
+  existing_building: 'Existing building',
+  new_build: 'New build',
+  renovation: 'Renovation',
+  rebuild: 'Demolish and rebuild',
+  c_of_o: 'Certificate of Occupancy',
+  survey: 'Survey plan',
+  deed: 'Deed',
+  other: 'Other document',
+  pending: 'Pending',
+  verified: 'Verified',
+  rejected: 'Rejected',
+  listed: 'Listed',
+  in_deal: 'In deal',
+  developed: 'Developed',
+  handed_back: 'Handed back',
+}
+
+export function label(value: string | null | undefined) {
+  return value ? (labels[value] ?? value) : ''
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+export function formatDate(iso: string) {
+  return dateFormat.format(new Date(iso))
+}
+
+// "Just now", "5 min ago", "3 h ago", "Yesterday", then the date.
+export function timeAgo(iso: string, now = Date.now()) {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  if (hours < 48) return 'Yesterday'
+  return formatDate(iso)
+}
+
+const numberFormat = new Intl.NumberFormat('en-NG')
+
+export function formatNumber(value: number) {
+  return numberFormat.format(value)
+}
+
+export function formatNaira(kobo: number) {
+  return `₦${numberFormat.format(Math.round(kobo / 100))}`
+}
+
+export function plural(count: number, one: string, many = `${one}s`) {
+  return `${formatNumber(count)} ${count === 1 ? one : many}`
+}

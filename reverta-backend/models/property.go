@@ -84,7 +84,10 @@ type Property struct {
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
 
-	Owner *User `json:"owner,omitzero" model:"belongs_to"`
+	Owner     *User      `json:"owner,omitzero" model:"belongs_to"`
+	Proposals []Proposal `json:"proposals,omitzero" model:"has_many"`
+	// ProposalsCount is set when a query counts proposals; the owner's list counts the pending ones.
+	ProposalsCount *int `json:"proposals_count,omitzero" model:"count"`
 }
 
 func (p Property) IsLocked() bool {

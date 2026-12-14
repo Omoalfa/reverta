@@ -1,0 +1,66 @@
+import { Building2 } from 'lucide-react'
+import { useState } from 'react'
+
+import { EmptyState } from '../../components/EmptyState'
+import { Pagination } from '../../components/Pagination'
+import { Skeleton } from '../../components/Skeleton'
+import { plural } from '../../lib/format'
+import { useMyProperties } from './api'
+import { PropertyCard } from './PropertyCard'
+
+export function MyPropertiesPage() {
+  const [page, setPage] = useState(1)
+  const properties = useMyProperties(page)
+
+  if (properties.isPending) return <PropertiesSkeleton />
+  if (properties.isError) {
+    return (
+      <p role="alert" className="rounded-sm bg-danger-soft p-4 text-body-sm text-danger">
+        Your properties didn’t load. Check your connection and refresh the page.
+      </p>
+    )
+  }
+
+  const { data, total, current_page, last_page } = properties.data
+  if (data.length === 0) {
+    return (
+      <EmptyState icon={Building2} title="No properties yet">
+        List bare land or a building you want developed. Reverta checks the title first, and verified listings show
+        first in developer searches.
+      </EmptyState>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-body-sm text-ink-muted rv-figure">{plural(total, 'property', 'properties')}</p>
+
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {data.map((property) => (
+          <li key={property.id} className="flex">
+            <PropertyCard property={property} />
+          </li>
+        ))}
+      </ul>
+
+      <Pagination page={current_page} lastPage={last_page} onChange={setPage} />
+    </div>
+  )
+}
+
+function PropertiesSkeleton() {
+  return (
+    <div role="status" aria-label="Loading your properties" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="flex flex-col overflow-hidden rounded-md border border-line bg-surface">
+          <Skeleton className="aspect-[16/10] rounded-none" />
+          <div className="flex flex-col gap-3 p-5">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
