@@ -3,6 +3,16 @@
 Source material: `docs/Reverta Brand, PRD & PDD.pdf` (PRD/PDD, 12 Dec 2026) and `design specs/` (tokens, fonts, logos, `rv-` component CSS).
 Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 19 + TypeScript + Vite + Tailwind v4** frontends, on PostgreSQL. The PDD's Next.js recommendation is dropped.
 
+## Product decisions that override the PRD (14 Dec 2026)
+
+1. **The developer funds construction with their own money.** They recover it, plus profit, from rent over the lease term, then hand the building back. No money is released to the developer per milestone.
+2. **Milestones track progress only (DL-2 to DL-4).** The developer submits each stage with a note and evidence; the landowner approves it or returns it. Milestones carry no amounts. Approving "Approvals obtained" moves the deal to `construction`; approving the final milestone moves it to `leasing`.
+3. **Escrow holds payments until both parties agree to release them (replaces ES-1 to ES-3):**
+   - MVP: the developer's **upfront payment to the landowner**. An admin records the simulated deposit; it's released to the landowner once both the developer and the landowner confirm.
+   - Later: **rent**, in particular a tenant's first payment, held until landlord and tenant both confirm.
+   - The proposal no longer has an `escrow_commitment`.
+4. **Rental listings come later:** developers and other property owners will be able to list apartments for rent. This isn't in the MVP, but escrow is designed so a hold can belong to a deal now and a tenancy later.
+
 ---
 
 ## 1. Architecture
@@ -73,10 +83,10 @@ Postgres is provided by the developer (not Docker); point `DATABASE_URL` in `rev
 | Percentages | Owner rent share as **basis points** (`3000` = 30.00 %). |
 | Dates | `date.Now(ctx)` only. JSON uses ISO 8601. The UI shows `3 Dec 2026`. Rent `period` = `YYYY-MM`. |
 | State transitions | Only in `actions/`, inside `db.Transaction`. Each one checks role and state, writes `activity_logs` and creates notifications. An illegal transition returns `422` with a message. |
-| Concurrency | `LockForUpdate` on the deal row (approval, deposit) and the property row (acceptance). |
+| Concurrency | `LockForUpdate` on the escrow hold row (deposit, confirm, release) and the property row (acceptance). |
 | Authorization | Policy abilities in model files. Cross-tenant access returns **404**. Route groups are guarded by role middleware. API responses include `can` flags (`can.approve`, `can.submit`), so the SPA never re-implements rules. |
 | API conventions | `/api/v1`. Error shape: `{message, errors: {field: [..]}}` with `422` for validation, `401`, `403`, `404`. Lists are paginated `{data, meta}`. |
-| Escrow ledger | Append-only: there's no update or delete path, a `CHECK (amount_kobo > 0)` and a DB trigger that rejects UPDATE/DELETE. Balance = deposits − releases − refunds, via `SUM`. |
+| Escrow | A **hold** is one payment from a payer to a payee (upfront payment now, rent later). Money only moves through its **append-only ledger** (no update or delete path, a `CHECK (amount_kobo > 0)` and a DB trigger that rejects UPDATE/DELETE). Held balance = deposits − releases − refunds, via `SUM`. A release needs **both parties' confirmations**. |
 | Files | Photos go on a public disk. Title documents and milestone evidence go on a **private** disk. The API returns **short-lived signed URLs** (an `<img>` or `<a>` can't send a bearer header). Admin gets the same through its session. Local disk in dev, Cloudflare R2 in prod. |
 | Copy | Sentence case, no exclamation marks or emoji, and every empty state names the next step. |
 
@@ -91,11 +101,12 @@ All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
 | properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`) | index (status, title_status, state, city) |
 | property_photos | property_id, path, position | public disk |
 | property_documents | property_id, type (`c_of_o`/`survey`/`deed`/`other`), path, original_name, mime, size | private disk |
-| proposals | property_id, developer_id, lease_years, development_plan, units_planned, unit_types, construction_months, upfront_payment_kobo, owner_share_bps, escrow_commitment_kobo, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
+| proposals | property_id, developer_id, lease_years, development_plan, units_planned, unit_types, construction_months, upfront_payment_kobo, owner_share_bps, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
 | deals | proposal_id, property_id, owner_id, developer_id, status (`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at | unique proposal_id; partial unique property_id WHERE status <> 'handed_over' |
-| milestones | deal_id, name, position, release_amount_kobo, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at | unique (deal_id, position) |
+| milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at | unique (deal_id, position) |
 | milestone_evidence | milestone_id, path, original_name, mime | private disk |
-| escrow_entries | deal_id, milestone_id NULL, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only |
+| escrow_holds | subject (`subject_type`/`subject_id`: a deal now, a tenancy later), purpose (`upfront_payment`/`rent`), payer_id, payee_id, amount_kobo, status (`awaiting_deposit`/`held`/`released`/`refunded`), payer_confirmed_at, payee_confirmed_at, released_at | `CHECK (amount_kobo > 0)`; one upfront-payment hold per deal |
+| escrow_entries | hold_id, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only (trigger) |
 | deal_documents | deal_id, type (`agreement`/`approval`/`other`), path, uploaded_by | DL-5 |
 | units | deal_id, label, unit_type, monthly_rent_kobo | |
 | tenancies | unit_id, tenant_name, tenant_phone, start_date, end_date | |
@@ -104,17 +115,19 @@ All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
 | activity_logs | deal_id, actor_id, action, detail (jsonb) | DL-6 |
 | sessions, cache, jobs, password_reset_tokens | framework | |
 
-**Default milestones:** Agreement signed 10 %, Approvals obtained 15 %, Foundation 20 %, Structure 25 %, Finishing 20 %, Ready for leasing 10 % of `escrow_commitment`. The rounding remainder goes to the last milestone, and due dates are spread over `construction_months` from the acceptance date.
+**Default milestones:** Agreement signed, Approvals obtained, Foundation, Structure, Finishing, Ready for leasing. They carry no money. Due dates are spread over `construction_months` from the acceptance date.
 
 ## 5. Backend
 
 ### Core actions (shared by API and admin)
 
-- `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal `pending`. Then set the proposal to accepted, reject the other pending proposals, set the property to `in_deal`, create the deal as `active` and generate the milestones. Write the activity log and the notifications.
+- `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal `pending`. Then set the proposal to accepted, reject the other pending proposals, set the property to `in_deal`, create the deal as `active`, generate the milestones and open an `awaiting_deposit` escrow hold for the upfront payment (developer → landowner). Write the activity log and the notifications.
 - `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
 - `ReturnMilestone`: `submitted` → `pending`, with a note.
-- `ApproveMilestone`: lock the deal. If the balance is lower than the amount, return `ErrInsufficientBalance` (API `422`, code `insufficient_balance`). Otherwise approve and write the release entry in the same transaction. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
-- `RecordDeposit` (admin), `RecordRentPayment` (rejects over-payment).
+- `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
+- `RecordDeposit` (admin, simulated): `awaiting_deposit` → `held`, with a deposit entry.
+- `ConfirmRelease` (payer or payee): stamps that party's confirmation. When both have confirmed, a release entry is written and the hold becomes `released`, in the same transaction. `RefundHold` (admin) writes a refund entry for a disputed or cancelled hold.
+- `RecordRentPayment` (rejects over-payment).
 - `GenerateRentRecords`: idempotent upsert. Runs when a tenancy is created and daily through `rent:generate` (LS-5).
 - `LeaseSummary`: expected vs collected by month, the overdue list, owner share (collected × bps / 10000), and the countdown to `lease_end`.
 - `Handover`: `leasing` → `handed_over`, property → `handed_back`. Runs from the admin action and daily through `deals:handover`.
@@ -134,6 +147,7 @@ All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
 | POST /proposals/:id/acceptance, /rejection, /withdrawal | owner / owner / dev | `acceptances`, `rejections`, `withdrawals` | PP-2, 4, 5 |
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
+| POST /escrow-holds/:id/confirmation | payer or payee | `escrowconfirmations.Store` (releases once both have confirmed) | escrow decision 3 |
 | POST /milestones/:id/submission (multipart), /approval, /return | dev / owner / owner | `milestonesubmissions`, `milestoneapprovals`, `milestonereturns` | DL-3, DL-4, ES-2, LS-1 |
 | POST /deals/:id/documents | parties | `dealdocuments` | DL-5 |
 | POST /deals/:id/units; PATCH /units/:id; POST /units/:id/tenancies; POST /tenancies/:id/payments | dev | `units`, `tenancies`, `rentpayments` | LS-2, LS-3 |
@@ -147,7 +161,7 @@ All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
 | GET / (landing), GET /og meta | `landing` | |
 | GET/POST /admin/login, POST /admin/logout | `adminsessions` | AU-2 |
 | GET /admin/verification, /admin/verification/:property; POST /admin/properties/:id/title-review | `admintitlereviews` | VR-1, VR-2 |
-| GET /admin/deals, /admin/deals/:id; POST /admin/deals/:id/escrow-deposits | `admindeals`, `adminescrowdeposits` | ES-1 |
+| GET /admin/deals, /admin/deals/:id; POST /admin/escrow-holds/:id/deposit, /refund | `admindeals`, `adminescrowdeposits`, `adminescrowrefunds` | escrow decision 3 |
 | POST /admin/deals/:id/handover | `adminhandovers` | rule 8 |
 | GET /admin/notifications | `adminnotifications` | NT-1 |
 
@@ -168,7 +182,7 @@ All tables have `id`, `created_at`, `updated_at`. Enums are `text` with `CHECK`.
   - Shared: `/deals`, `/deals/:id` + tabs `milestones`, `escrow`, `documents`, `lease` (nested routes under `DealLayout`), `/notifications`.
 - **Polish targets:**
   - ComparisonGrid and the deal room.
-  - Skeletons and empty states for every list, the locked-property state, and the insufficient-balance state (Approve disabled with its reason).
+  - Skeletons and empty states for every list, the locked-property state, and the escrow states (awaiting deposit, held with who has confirmed, released).
   - Optimistic updates only for marking notifications read. Money-moving actions wait for the server.
 - **Dev:** Vite proxies `/api` → `localhost:8000`, so there's no CORS in development.
 
@@ -185,8 +199,8 @@ Every phase ends green: `go test ./...`, `go vet ./...`, `npm run types:check` a
 | 0 | **Foundation** (1.5 days) | Done: `reverta-backend` (`laravel new`) and the `reverta-portal` starter (Vite, React, TS, Tailwind with design tokens, fonts, logo, `/api` proxy, API health check). Next: router, query client, API client, PortalShell; Inertia AdminShell and a landing stub; CORS origins plus env config; `git init` and GitHub Actions CI | Both apps render the styled shell in light and dark mode; the portal reaches `/api/v1/health` through the proxy; CI green |
 | 1 | **Auth and roles** (1.5 days) | AU-1 to AU-3, AU-4: API register/login/logout/me with hashed tokens; role guards for API and admin; admin session login; seeded admin; portal signup with role picker, login and guards | Go tests: tokens issued, hashed, expired and revoked; each role reaches only its own routes; admins rejected by the API login and portal users by the admin login. Portal: the full sign-up → home flow |
 | 2 | **Properties and title verification** (2 days) | PR-1 to PR-5 (API plus portal stepped form, list, browse with filters, detail); uploads; signed file URLs; VR-1 to VR-3 (admin queue, viewer, verify/reject; status and note visible to the owner) | Landowner lists, admin verifies, developer finds it with filters. Tests cover isolation (404s), the edit lock and signed URL expiry |
-| 3 | **Proposals** (1.5 days) | PP-1 to PP-5; proposal form with live summary; comparison grid; acceptance transaction plus milestone generation (DL-2) | Tests: one pending per developer (including concurrent submits), withdraw rules, acceptance atomicity, milestone sums |
-| 4 | **Deal room, milestones and escrow** (2 days) | DL-1, DL-3, DL-4, DL-6; ES-1 (admin deposit) to ES-3; deal status transitions; insufficient-balance guard end to end | Tests: submit, return, resubmit, approve; release in the same transaction; insufficient balance leaves the state untouched; the ledger can't be edited |
+| 3 | **Proposals** (1.5 days) | PP-1 to PP-5; proposal form with live summary; comparison grid; acceptance transaction plus milestone generation (DL-2) and the upfront-payment escrow hold | Tests: one pending per developer (including concurrent submits), withdraw rules, acceptance atomicity, six milestones and one hold created |
+| 4 | **Deal room, milestones and escrow** (2 days) | DL-1, DL-3, DL-4, DL-6; progress-only milestones; escrow holds with admin deposit, two-party release confirmation and admin refund; deal status transitions | Tests: submit, return, resubmit, approve; deal moves to construction and then leasing; a release needs both confirmations; a release without a deposit is refused; the ledger can't be edited |
 | 5 | **Leasing** (1.5 days) | LS-1 to LS-5; units, tenancies, payments; rent generation command plus schedule; lease tab with rent grid, overdue list, owner share and countdown; admin handover | Tests with `client.Travel`: overdue after the grace day, owner share maths, lease dates, handover |
 | 6 | **Dashboards, notifications and documents** (1 day) | Owner and developer dashboards; NT-1, NT-2 in the portal and admin; DL-5 | Every transition notifies the right users; the badge updates through polling |
 | 7 | **Demo data, polish and deploy** (1.5 days) | Demo seeder (2 landowners, 3 developers, 8 properties, competing proposals, one deal mid-construction, one in leasing with 12 months of rent and an overdue tenant); states, mobile and a11y pass; Playwright run of the demo script across the portal and admin; deploy; rehearse twice | The 15-minute demo runs on the public URLs with no errors |
@@ -198,7 +212,7 @@ That's about **12.5 working days**. The extra 2 days compared with a single Iner
 - **Go:** feature tests per module.
   - API tests use JSON assertions with a bearer token header. Admin tests use `ActingAs` and Inertia page assertions. Upload tests use `webtest.File`.
   - Name tests after requirement IDs (`TestPP4_AcceptCreatesDeal`).
-  - Must-cover: role and tenant isolation on every route, every rejected state transition, the escrow balance never going negative, milestone sums, rent maths, token expiry and revocation.
+  - Must-cover: role and tenant isolation on every route, every rejected state transition, the escrow held balance never going negative, release only after both confirmations, rent maths, token expiry and revocation.
 - **Portal:** Vitest + Testing Library + MSW for the comparison grid, proposal live summary, milestone actions, naira input and the auth guard.
 - **End to end:** one Playwright spec that follows the demo script against a seeded DB (Phase 7).
 
@@ -221,8 +235,8 @@ That's about **12.5 working days**. The extra 2 days compared with a single Iner
 
 **Spec gaps where this plan picks a default (please confirm)**
 1. The final milestone is called "Handover to leasing" (DL-2) and "Ready for leasing" (rule 2). The plan uses **Ready for leasing**.
-2. The milestone split is 10/15/20/25/20/10 %.
-3. "Best value" per comparison row: higher is better for upfront, share, escrow and units; lower for construction months. **Lease years is unranked.**
+2. ~~The milestone split~~: no longer applies, milestones carry no money (product decision 2).
+3. "Best value" per comparison row: higher is better for upfront, share and units; lower for construction months. **Lease years is unranked.**
 4. Developers see `verified` and `pending` listings (verified-only defaults on). Rejected listings are hidden. **Proposals only on verified titles.**
 5. Property status goes `in_deal` → `developed` (leasing starts) → `handed_back` (handover).
 6. Rent records start at the tenancy start date. The grace day is 5.

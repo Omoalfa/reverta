@@ -19,7 +19,6 @@ func createProposalsTable(ctx context.Context) error {
 		table.Integer("construction_months")
 		table.BigInteger("upfront_payment_kobo")
 		table.Integer("owner_share_bps")
-		table.BigInteger("escrow_commitment_kobo")
 		table.Enum("status", "pending", "accepted", "rejected", "withdrawn").Default("pending")
 		table.Text("reject_reason").Nullable()
 		table.Timestamps()
@@ -29,7 +28,6 @@ func createProposalsTable(ctx context.Context) error {
 		table.Check("proposals_construction_months_check", "construction_months > 0")
 		table.Check("proposals_upfront_payment_kobo_check", "upfront_payment_kobo >= 0")
 		table.Check("proposals_owner_share_bps_check", "owner_share_bps between 0 and 10000")
-		table.Check("proposals_escrow_commitment_kobo_check", "escrow_commitment_kobo > 0")
 		table.Index("developer_id", "status")
 	})
 	if err != nil {

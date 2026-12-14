@@ -10,4 +10,6 @@ var All = []db.Migration{
 	{Name: "2026_12_14_071431_create_property_photos_table", Run: createPropertyPhotosTable},
 	{Name: "2026_12_14_071437_create_property_documents_table", Run: createPropertyDocumentsTable},
 	{Name: "2026_12_14_072543_create_proposals_table", Run: createProposalsTable},
+	{Name: "2026_12_14_072922_create_deals_table", Run: createDealsTable},
+	{Name: "2026_12_14_072927_create_milestones_table", Run: createMilestonesTable},
 }
