@@ -9,8 +9,8 @@ import { useSignup } from './auth'
 import { AuthLayout } from './AuthLayout'
 
 const roles: { value: Role; title: string; detail: string }[] = [
-  { value: 'landowner', title: 'I own land', detail: 'List a plot and choose a developer to build on it.' },
-  { value: 'developer', title: 'I’m a developer', detail: 'Find plots, propose a build and manage it for a lease term.' },
+  { value: 'landowner', title: 'I own a property', detail: 'List land or a building and choose a developer to develop it.' },
+  { value: 'developer', title: 'I’m a developer', detail: 'Find sites, propose a build or refurbishment and manage it for a lease term.' },
 ]
 
 export function SignupPage() {

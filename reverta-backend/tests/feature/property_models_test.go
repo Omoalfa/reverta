@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -84,5 +85,31 @@ func TestFileJSONNeverCarriesItsStoragePath(t *testing.T) {
 	}
 	if strings.Contains(string(encoded), file.Path()) {
 		t.Errorf("file JSON reveals the storage path: %s", encoded)
+	}
+}
+
+func TestPropertyWithABuildingKeepsWhatTheOwnerWantsDone(t *testing.T) {
+	client := tests.New(t)
+	listed := client.Create(factories.Property.State(factories.WithBuilding(models.Rebuild)))
+
+	loaded, err := model.Find[models.Property](client.Context(), listed.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if loaded.SiteCondition != models.ExistingBuilding || loaded.DevelopmentType != models.Rebuild {
+		t.Errorf("site = %s, development = %s; want existing_building, rebuild", loaded.SiteCondition, loaded.DevelopmentType)
+	}
+	if loaded.ExistingStructure == nil || *loaded.ExistingStructure == "" {
+		t.Errorf("want the existing building described")
+	}
+}
+
+func TestDevelopmentTypesFollowTheSite(t *testing.T) {
+	if got := models.BareLand.DevelopmentTypes(); !slices.Equal(got, []models.DevelopmentType{models.NewBuild}) {
+		t.Errorf("bare land allows %v, want only a new build", got)
+	}
+	if got := models.ExistingBuilding.DevelopmentTypes(); !slices.Equal(got, []models.DevelopmentType{models.Renovation, models.Rebuild}) {
+		t.Errorf("an existing building allows %v, want renovation or rebuild", got)
 	}
 }

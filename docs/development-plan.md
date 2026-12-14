@@ -12,6 +12,7 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
    - Later: **rent**, in particular a tenant's first payment, held until landlord and tenant both confirm.
    - The proposal no longer has an `escrow_commitment`.
 4. **Rental listings come later:** developers and other property owners will be able to list apartments for rent. This isn't in the MVP, but escrow is designed so a hold can belong to a deal now and a tenancy later.
+5. **A listing is a property, not only land.** It can be bare land or a site with an existing building. The owner chooses what they want done: a new build on bare land; on an existing building, either a renovation (refurbish or extend) or a rebuild (demolish and build new). The owner describes the existing structure, and developers propose against the owner's choice.
 
 ---
 
@@ -98,7 +99,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | --- | --- | --- |
 | users | name, email, phone, password, role (`landowner`/`developer`/`admin`) | unique email; admins seeded only |
 | api_tokens | user_id, token_hash, name, last_used_at, expires_at | unique token_hash; pruned daily |
-| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
+| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, site_condition (`bare_land`/`existing_building`), development_type (`new_build`; or `renovation`/`rebuild` on an existing building, the owner's choice), existing_structure (nullable text), description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
 | proposals | property_id, developer_id, lease_years, development_plan, units_planned, unit_types, construction_months, upfront_payment_kobo, owner_share_bps, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
 | deals | proposal_id, property_id, owner_id, developer_id, status (`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at, documents (jsonb `[]File`) | unique proposal_id; partial unique property_id WHERE status <> 'handed_over' |
 | milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at, evidence (jsonb `[]File`) | unique (deal_id, position) |

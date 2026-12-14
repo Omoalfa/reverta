@@ -8,12 +8,12 @@ interface Props {
 
 const steps = [
     {
-        title: 'Landowners list a plot',
-        body: 'Add the location, size and title documents. Reverta checks the title before any developer sees it.',
+        title: 'Owners list a property',
+        body: 'Bare land, or a building to refurbish or replace. Add the title documents; Reverta checks them before any developer sees it.',
     },
     {
         title: 'Developers propose a build',
-        body: 'They fund the construction, offer an upfront payment and a share of the rent, and name a lease term.',
+        body: 'They fund the work, offer an upfront payment and a share of the rent, and name a lease term.',
     },
     {
         title: 'The building comes back to you',
@@ -45,16 +45,17 @@ export default function Landing({ portalUrl }: Props) {
                             Build on it. Hand it back.
                         </h1>
                         <p className="text-lg text-ink-muted">
-                            Reverta pairs landowners with developers. The developer builds at their own cost, runs the
-                            building for an agreed number of years, then returns it to the owner. Upfront payments and
-                            first rents wait in escrow until both sides agree.
+                            Reverta pairs property owners with developers. On bare land or an existing building, the
+                            developer builds or refurbishes at their own cost, runs the building for an agreed number of
+                            years, then returns it to the owner. Upfront payments and first rents wait in escrow until
+                            both sides agree.
                         </p>
                         <div className="flex flex-wrap gap-2">
                             <a href={`${portalUrl}/signup`} className="rv-btn rv-btn-primary">
-                                List your land
+                                List your property
                             </a>
                             <a href={`${portalUrl}/signup`} className="rv-btn">
-                                Find a plot to build on
+                                Find a site to develop
                             </a>
                         </div>
                     </section>

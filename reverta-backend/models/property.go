@@ -15,6 +15,32 @@ const (
 	Industrial  IntendedUse = "industrial"
 )
 
+// SiteCondition is what stands on the property today.
+type SiteCondition string
+
+const (
+	BareLand         SiteCondition = "bare_land"
+	ExistingBuilding SiteCondition = "existing_building"
+)
+
+// DevelopmentType is what the owner wants done with the site. The owner decides; developers propose against it.
+type DevelopmentType string
+
+const (
+	NewBuild   DevelopmentType = "new_build"  // build on empty land
+	Renovation DevelopmentType = "renovation" // refurbish or extend the existing building
+	Rebuild    DevelopmentType = "rebuild"    // take the existing building down and put up a new one
+)
+
+// DevelopmentTypes lists what an owner may ask for on a site in this condition.
+func (c SiteCondition) DevelopmentTypes() []DevelopmentType {
+	if c == ExistingBuilding {
+		return []DevelopmentType{Renovation, Rebuild}
+	}
+
+	return []DevelopmentType{NewBuild}
+}
+
 type TitleStatus string
 
 const (
@@ -41,17 +67,21 @@ type Property struct {
 	Area            string          `json:"area"`
 	PlotSizeSqm     int64           `json:"plot_size_sqm"`
 	IntendedUse     IntendedUse     `json:"intended_use"`
-	Description     string          `json:"description"`
-	DesiredTerms    *string         `json:"desired_terms"`
-	TitleStatus     TitleStatus     `json:"title_status" db:",default"`
-	TitleNote       *string         `json:"title_note"`
-	TitleReviewedBy *int64          `json:"-"`
-	TitleReviewedAt *time.Time      `json:"title_reviewed_at"`
-	Status          PropertyStatus  `json:"status" db:",default"`
-	Photos          db.JSON[[]File] `json:"photos" db:",default"`
-	Documents       db.JSON[[]File] `json:"documents" db:",default"`
-	CreatedAt       time.Time       `json:"created_at"`
-	UpdatedAt       time.Time       `json:"updated_at"`
+	SiteCondition   SiteCondition   `json:"site_condition"`
+	DevelopmentType DevelopmentType `json:"development_type"`
+	// ExistingStructure describes the building on the site today; nil for bare land.
+	ExistingStructure *string         `json:"existing_structure"`
+	Description       string          `json:"description"`
+	DesiredTerms      *string         `json:"desired_terms"`
+	TitleStatus       TitleStatus     `json:"title_status" db:",default"`
+	TitleNote         *string         `json:"title_note"`
+	TitleReviewedBy   *int64          `json:"-"`
+	TitleReviewedAt   *time.Time      `json:"title_reviewed_at"`
+	Status            PropertyStatus  `json:"status" db:",default"`
+	Photos            db.JSON[[]File] `json:"photos" db:",default"`
+	Documents         db.JSON[[]File] `json:"documents" db:",default"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
 
 	Owner *User `json:"owner,omitzero" model:"belongs_to"`
 }

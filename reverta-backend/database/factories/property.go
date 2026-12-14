@@ -28,16 +28,32 @@ var Property = factory.New(func(fake *factory.Faker) models.Property {
 	use := pick(fake, []models.IntendedUse{models.Residential, models.Commercial, models.MixedUse, models.Industrial})
 
 	return models.Property{
-		Title:        fmt.Sprintf("%s plot, %s", place.area, place.city),
-		State:        place.state,
-		City:         place.city,
-		Area:         place.area,
-		PlotSizeSqm:  int64(fake.Number(300, 5000)),
-		IntendedUse:  use,
-		Description:  fake.Paragraph(),
-		DesiredTerms: new(fake.Sentence()),
+		Title:           fmt.Sprintf("%s plot, %s", place.area, place.city),
+		State:           place.state,
+		City:            place.city,
+		Area:            place.area,
+		PlotSizeSqm:     int64(fake.Number(300, 5000)),
+		IntendedUse:     use,
+		SiteCondition:   models.BareLand,
+		DevelopmentType: models.NewBuild,
+		Description:     fake.Paragraph(),
+		DesiredTerms:    new(fake.Sentence()),
 	}
 }).For("owner", User)
+
+// WithBuilding lists a site that already has a building on it, to be renovated or rebuilt as the owner chooses.
+func WithBuilding(development models.DevelopmentType) func(*factory.Faker, *models.Property) {
+	return func(fake *factory.Faker, property *models.Property) {
+		property.Title = fmt.Sprintf("%s building, %s", property.Area, property.City)
+		property.SiteCondition = models.ExistingBuilding
+		property.DevelopmentType = development
+		property.ExistingStructure = new(pick(fake, []string{
+			"Two-storey block of six flats, built 1998. Roof leaks and the plumbing needs replacing.",
+			"Bungalow with boys' quarters, unoccupied for five years.",
+			"Three-storey office building, structurally sound but dated inside.",
+		}))
+	}
+}
 
 func TitleVerified(fake *factory.Faker, property *models.Property) {
 	property.TitleStatus = models.TitleVerified

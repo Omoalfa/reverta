@@ -18,4 +18,5 @@ var All = []db.Migration{
 	{Name: "2026_12_14_095300_create_rent_payments_table", Run: createRentPaymentsTable},
 	{Name: "2026_12_14_100217_create_api_tokens_table", Run: createApiTokensTable},
 	{Name: "2026_12_14_100223_create_notifications_table", Run: createNotificationsTable},
+	{Name: "2026_12_14_111759_add_site_and_development_to_properties_table", Run: addSiteAndDevelopmentToPropertiesTable},
 }
