@@ -9,6 +9,8 @@ import (
 	"app/handlers/apitokens"
 	"app/handlers/me"
 	"app/handlers/properties"
+	"app/handlers/propertydocuments"
+	"app/handlers/propertyphotos"
 	"app/handlers/registrations"
 	"app/handlers/tokens"
 )
@@ -26,4 +28,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/properties", properties.Store)
 	portal.Get("/properties/{property}", properties.Show)
 	portal.Patch("/properties/{property}", properties.Update)
+	portal.Post("/properties/{property}/photos", propertyphotos.Store)
+	portal.Delete("/properties/{property}/photos/{photo}", propertyphotos.Destroy)
+	portal.Post("/properties/{property}/documents", propertydocuments.Store)
+	portal.Delete("/properties/{property}/documents/{document}", propertydocuments.Destroy)
 }

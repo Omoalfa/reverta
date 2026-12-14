@@ -81,7 +81,19 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(page)
+	var presentErr error
+	views := page.Map(func(property models.Property) PropertyView {
+		view, err := Present(r, property)
+		if err != nil {
+			presentErr = err
+		}
+		return view
+	})
+	if presentErr != nil {
+		return web.Fail(presentErr)
+	}
+
+	return web.JSON(views)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -100,7 +112,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.Created(property)
+	return respond(r, property, http.StatusCreated)
 }
 
 func Show(r *web.Request) *web.Response {
@@ -112,7 +124,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(property)
+	return respond(r, property, http.StatusOK)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -144,5 +156,25 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(property)
+	return respond(r, property, http.StatusOK)
+}
+
+// Respond sends the property as its owner or a developer should see it.
+func respond(r *web.Request, property models.Property, status int) *web.Response {
+	view, err := Present(r, property)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(view).WithStatus(status)
+}
+
+// Respond reloads the property after a change to its files and sends it with fresh links.
+func Respond(r *web.Request, id int64, status int) *web.Response {
+	property, err := model.Find[models.Property](r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return respond(r, property, status)
 }
