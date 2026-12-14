@@ -23,6 +23,8 @@ func createPropertiesTable(ctx context.Context) error {
 		table.ForeignID("title_reviewed_by").Nullable().References("users").NullOnDelete()
 		table.Timestamp("title_reviewed_at").Nullable()
 		table.String("status").Length(30).Default("listed")
+		table.JSONB("photos").Default("[]")
+		table.JSONB("documents").Default("[]")
 		table.Timestamps()
 
 		table.Check("properties_plot_size_sqm_check", "plot_size_sqm > 0")

@@ -87,7 +87,7 @@ Postgres is provided by the developer (not Docker); point `DATABASE_URL` in `rev
 | Authorization | Policy abilities in model files. Cross-tenant access returns **404**. Route groups are guarded by role middleware. API responses include `can` flags (`can.approve`, `can.submit`), so the SPA never re-implements rules. |
 | API conventions | `/api/v1`. Error shape: `{message, errors: {field: [..]}}` with `422` for validation, `401`, `403`, `404`. Lists are paginated `{data, meta}`. |
 | Escrow | A **hold** is one payment from a payer to a payee (upfront payment now, rent later). Money only moves through its **append-only ledger** (no update or delete path, a `CHECK (amount_kobo > 0)` and a DB trigger that rejects UPDATE/DELETE). Held balance = deposits − releases − refunds, via `SUM`. A release needs **both parties' confirmations**. |
-| Files | Photos go on a public disk. Title documents and milestone evidence go on a **private** disk. The API returns **short-lived signed URLs** (an `<img>` or `<a>` can't send a bearer header). Admin gets the same through its session. Local disk in dev, Cloudflare R2 in prod. |
+| Files | Attached files are a jsonb list of `File` {key, type, original_name, mime, size, uploaded_at} on their parent (property photos and documents, milestone evidence, deal documents), not separate tables. The storage path is derived from the key and never stored. Uploads append atomically in SQL (`col = col || ?`). Photos go on a public disk. Title documents and milestone evidence go on a **private** disk. The API returns **short-lived signed URLs** (an `<img>` or `<a>` can't send a bearer header). Admin gets the same through its session. Local disk in dev, Cloudflare R2 in prod. |
 | Copy | Sentence case, no exclamation marks or emoji, and every empty state names the next step. |
 
 ## 4. Data model (migrations)
@@ -98,16 +98,12 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | --- | --- | --- |
 | users | name, email, phone, password, role (`landowner`/`developer`/`admin`) | unique email; admins seeded only |
 | api_tokens | user_id, token_hash, name, last_used_at, expires_at | unique token_hash; pruned daily |
-| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`) | index (status, title_status, state, city) |
-| property_photos | property_id, path, position | public disk |
-| property_documents | property_id, type (`c_of_o`/`survey`/`deed`/`other`), path, original_name, mime, size | private disk |
+| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
 | proposals | property_id, developer_id, lease_years, development_plan, units_planned, unit_types, construction_months, upfront_payment_kobo, owner_share_bps, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
-| deals | proposal_id, property_id, owner_id, developer_id, status (`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at | unique proposal_id; partial unique property_id WHERE status <> 'handed_over' |
-| milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at | unique (deal_id, position) |
-| milestone_evidence | milestone_id, path, original_name, mime | private disk |
+| deals | proposal_id, property_id, owner_id, developer_id, status (`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at, documents (jsonb `[]File`) | unique proposal_id; partial unique property_id WHERE status <> 'handed_over' |
+| milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at, evidence (jsonb `[]File`) | unique (deal_id, position) |
 | escrow_holds | subject (`subject_type`/`subject_id`: a deal now, a tenancy later), purpose (`upfront_payment`/`rent`), payer_id, payee_id, amount_kobo, status (`awaiting_deposit`/`held`/`released`/`refunded`), payer_confirmed_at, payee_confirmed_at, released_at | `CHECK (amount_kobo > 0)`; one upfront-payment hold per deal |
 | escrow_entries | hold_id, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only (trigger) |
-| deal_documents | deal_id, type (`agreement`/`approval`/`other`), path, uploaded_by | DL-5 |
 | units | deal_id, label, unit_type, monthly_rent_kobo | |
 | tenancies | unit_id, tenant_name, tenant_phone, start_date, end_date | |
 | rent_payments | tenancy_id, period, amount_due_kobo, amount_paid_kobo, paid_at | unique (tenancy_id, period). Status is **derived**: paid / partial / overdue (unpaid after the grace day, default 5) / upcoming |

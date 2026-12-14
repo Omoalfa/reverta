@@ -18,6 +18,7 @@ func createDealsTable(ctx context.Context) error {
 		table.Date("lease_start").Nullable()
 		table.Date("lease_end").Nullable()
 		table.Timestamp("handed_over_at").Nullable()
+		table.JSONB("documents").Default("[]")
 		table.Timestamps()
 
 		table.Check("deals_lease_dates_check", "lease_end is null or lease_end > lease_start")

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 )
 
 type MilestoneStatus string
@@ -27,6 +28,7 @@ type Milestone struct {
 	ReturnNote  *string         `json:"return_note"`
 	SubmittedAt *time.Time      `json:"submitted_at"`
 	ApprovedAt  *time.Time      `json:"approved_at"`
+	Evidence    db.JSON[[]File] `json:"evidence" db:",default"`
 	CreatedAt   time.Time       `json:"created_at"`
 	UpdatedAt   time.Time       `json:"updated_at"`
 

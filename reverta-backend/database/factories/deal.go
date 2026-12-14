@@ -37,3 +37,7 @@ var Milestone = factory.New(func(fake *factory.Faker) models.Milestone {
 func InOrder(_ *factory.Faker, milestone *models.Milestone, i int) {
 	milestone.Position = int64(i + 1)
 }
+
+var ActivityLog = factory.New(func(*factory.Faker) models.ActivityLog {
+	return models.ActivityLog{Action: "deal_opened"}
+})

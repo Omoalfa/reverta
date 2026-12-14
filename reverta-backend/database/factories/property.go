@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/factory"
 
 	"app/models"
@@ -50,19 +51,31 @@ func TitleRejected(fake *factory.Faker, property *models.Property) {
 	property.TitleReviewedAt = new(fake.Past(72 * time.Hour))
 }
 
-var PropertyPhoto = factory.New(func(fake *factory.Faker) models.PropertyPhoto {
-	return models.PropertyPhoto{
-		Path:     fmt.Sprintf("properties/photos/%s.jpg", fake.ULID()),
-		Position: int64(fake.Number(0, 9)),
-	}
-}).For("property", Property)
+func WithPhotos(count int) func(*factory.Faker, *models.Property) {
+	return func(fake *factory.Faker, property *models.Property) {
+		photos := make([]models.File, count)
+		for i := range photos {
+			photos[i] = fakeFile(fake, "", fmt.Sprintf("site-photo-%d.jpg", i+1), "image/jpeg")
+		}
 
-var PropertyDocument = factory.New(func(fake *factory.Faker) models.PropertyDocument {
-	return models.PropertyDocument{
-		Type:         pick(fake, []models.DocumentType{models.CertificateOfOccupancy, models.SurveyPlan, models.Deed}),
-		Path:         fmt.Sprintf("properties/documents/%s.pdf", fake.ULID()),
-		OriginalName: "title-document.pdf",
-		Mime:         "application/pdf",
-		Size:         int64(fake.Number(50_000, 2_000_000)),
+		property.Photos = db.NewJSON(photos)
 	}
-}).For("property", Property)
+}
+
+func WithTitleDocuments(fake *factory.Faker, property *models.Property) {
+	property.Documents = db.NewJSON([]models.File{
+		fakeFile(fake, models.CertificateOfOccupancy, "c-of-o.pdf", "application/pdf"),
+		fakeFile(fake, models.SurveyPlan, "survey-plan.pdf", "application/pdf"),
+	})
+}
+
+func fakeFile(fake *factory.Faker, fileType, name, mime string) models.File {
+	return models.File{
+		Key:          fake.ULID(),
+		Type:         fileType,
+		OriginalName: name,
+		Mime:         mime,
+		Size:         int64(fake.Number(50_000, 5_000_000)),
+		UploadedAt:   fake.Past(30 * 24 * time.Hour),
+	}
+}
