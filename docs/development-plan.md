@@ -104,9 +104,9 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at, evidence (jsonb `[]File`) | unique (deal_id, position) |
 | escrow_holds | subject (`subject_type`/`subject_id`: a deal now, a tenancy later), purpose (`upfront_payment`/`rent`), payer_id, payee_id, amount_kobo, status (`awaiting_deposit`/`held`/`released`/`refunded`), payer_confirmed_at, payee_confirmed_at, released_at | `CHECK (amount_kobo > 0)`; one upfront-payment hold per deal |
 | escrow_entries | hold_id, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only (trigger) |
-| units | deal_id, label, unit_type, monthly_rent_kobo | |
-| tenancies | unit_id, tenant_name, tenant_phone, start_date, end_date | |
-| rent_payments | tenancy_id, period, amount_due_kobo, amount_paid_kobo, paid_at | unique (tenancy_id, period). Status is **derived**: paid / partial / overdue (unpaid after the grace day, default 5) / upcoming |
+| units | property_id, deal_id (nullable: set while managed under a deal), label, unit_type, rent_kobo, rent_cycle (`day`/`month`/`year`) | unique (property_id, label). Rent is the asking price. Units outlive the deal, ready for direct rentals after handover |
+| tenancies | unit_id, tenant_name, tenant_phone, rent_kobo, rent_cycle, start_date (any day), end_date (nullable) | the agreed terms. Yearly is the usual residential let; a shortlet is a `day` tenancy whose end_date is check-out |
+| rent_payments | tenancy_id, period_start, period_end (any dates; one year, one month, or a whole stay), amount_due_kobo, amount_paid_kobo, paid_at | unique (tenancy_id, period_start); end > start; paid between 0 and due. Rent is due in advance on period_start. Status is **derived** (`RentPayment.Status`): paid / partial / overdue (not paid in full more than the grace days, default 5, after period_start) / upcoming |
 | notifications | user_id, type, message, link (portal or admin path), read_at | in-app only |
 | activity_logs | deal_id, actor_id, action, detail (jsonb) | DL-6 |
 | sessions, cache, jobs, password_reset_tokens | framework | |

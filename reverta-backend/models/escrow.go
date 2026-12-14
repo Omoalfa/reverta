@@ -12,8 +12,8 @@ const (
 type EscrowPurpose string
 
 const (
-	UpfrontPayment EscrowPurpose = "upfront_payment"
-	RentPayment    EscrowPurpose = "rent"
+	PurposeUpfrontPayment EscrowPurpose = "upfront_payment"
+	PurposeRent           EscrowPurpose = "rent"
 )
 
 type EscrowStatus string

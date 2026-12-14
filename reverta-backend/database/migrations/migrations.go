@@ -13,4 +13,7 @@ var All = []db.Migration{
 	{Name: "2026_12_14_093136_create_escrow_holds_table", Run: createEscrowHoldsTable},
 	{Name: "2026_12_14_093142_create_escrow_entries_table", Run: createEscrowEntriesTable},
 	{Name: "2026_12_14_094315_create_activity_logs_table", Run: createActivityLogsTable},
+	{Name: "2026_12_14_095247_create_units_table", Run: createUnitsTable},
+	{Name: "2026_12_14_095253_create_tenancies_table", Run: createTenanciesTable},
+	{Name: "2026_12_14_095300_create_rent_payments_table", Run: createRentPaymentsTable},
 }

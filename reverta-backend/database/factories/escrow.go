@@ -16,7 +16,7 @@ func UpfrontPaymentFor(deal models.Deal, amountKobo int64) func(*factory.Faker, 
 	return func(_ *factory.Faker, hold *models.EscrowHold) {
 		hold.SubjectType = models.SubjectDeal
 		hold.SubjectID = deal.ID
-		hold.Purpose = models.UpfrontPayment
+		hold.Purpose = models.PurposeUpfrontPayment
 		hold.PayerID = deal.DeveloperID
 		hold.PayeeID = deal.OwnerID
 		hold.AmountKobo = amountKobo
