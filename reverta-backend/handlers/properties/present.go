@@ -17,8 +17,8 @@ type FileLink struct {
 	URL string `json:"url"`
 }
 
-// PropertyView is a property as the portal sees it: files come with links, and title documents only for the
-// owner. Developers rely on the verified badge rather than reading the documents.
+// PropertyView is a property with links to its files. Title documents go only to the owner and admins;
+// developers rely on the verified badge rather than reading the documents.
 type PropertyView struct {
 	models.Property
 	Photos    []FileLink `json:"photos"`
@@ -36,7 +36,7 @@ func Present(r *web.Request, property models.Property) (PropertyView, error) {
 		view.Photos = append(view.Photos, FileLink{File: photo, URL: link})
 	}
 
-	if models.CurrentUser(r).ID != property.OwnerID {
+	if user := models.CurrentUser(r); user.ID != property.OwnerID && user.Role != models.Admin {
 		return view, nil
 	}
 

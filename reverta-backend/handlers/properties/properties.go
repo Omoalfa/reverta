@@ -62,18 +62,16 @@ func (f *PropertyForm) fill(property *models.Property) {
 	property.DesiredTerms = f.DesiredTerms
 }
 
-// Index lists an owner's own properties, or for a developer, the listings open to them.
+// Index lists the listings the caller may see, narrowed by the query-string filters.
 func Index(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
-	query := model.Query[models.Property]().Latest("created_at")
+	var filters Filters
+	if err := r.QueryInto(&filters); err != nil {
+		return web.Fail(err)
+	}
 
-	switch user.Role {
-	case models.Landowner:
-		query = query.WhereEq("owner_id", user.ID)
-	case models.Developer:
-		query = query.Scope(models.OpenToDevelopers)
-	default:
-		return web.Abort(http.StatusForbidden)
+	query, err := Listings(models.CurrentUser(r), filters)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	page, err := query.Paginate(r, r.Page(20))
@@ -93,7 +91,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(presentErr)
 	}
 
-	return web.JSON(views)
+	return web.JSON(views.WithQueryString())
 }
 
 func Store(r *web.Request) *web.Response {

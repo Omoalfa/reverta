@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import AdminLayout from '../../layouts/AdminLayout';
@@ -20,6 +20,7 @@ export default function Dashboard({ stats }: Props) {
                         label="Titles to review"
                         value={stats.awaiting_review}
                         sub="Properties waiting on a title check"
+                        href="/admin/properties?title_status=pending"
                     />
                     <Stat label="Live deals" value={stats.live_deals} sub="Not yet handed back to the owner" />
                     <Stat
@@ -35,12 +36,20 @@ export default function Dashboard({ stats }: Props) {
 
 Dashboard.layout = (page: ReactNode) => <AdminLayout>{page}</AdminLayout>;
 
-function Stat({ label, value, sub }: { label: string; value: number; sub: string }) {
-    return (
-        <section className="rv-card rv-stat">
+function Stat({ label, value, sub, href }: { label: string; value: number; sub: string; href?: string }) {
+    const body = (
+        <>
             <p className="rv-stat-label">{label}</p>
             <p className="rv-stat-value">{value.toLocaleString('en-NG')}</p>
             <p className="rv-stat-sub">{sub}</p>
-        </section>
+        </>
+    );
+
+    return href ? (
+        <Link href={href} className="rv-card rv-stat hover:border-ink-muted">
+            {body}
+        </Link>
+    ) : (
+        <section className="rv-card rv-stat">{body}</section>
     );
 }

@@ -7,15 +7,17 @@ import type { SharedProps } from '../types';
 // Sections land here as they're built; the rest show the admin what's coming.
 const nav: { label: string; href?: string }[] = [
     { label: 'Overview', href: '/admin' },
-    { label: 'Title verification' },
+    { label: 'Properties', href: '/admin/properties' },
     { label: 'Deals' },
     { label: 'Escrow' },
     { label: 'Notifications' },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-    const { url, props } = usePage<SharedProps>();
+    const { url, props, flash } = usePage<SharedProps>();
     const admin = props.admin;
+    const toast = flash.toast;
+    const isCurrent = (href: string) => url === href || (href !== '/admin' && url.startsWith(href));
 
     return (
         <div className="flex min-h-screen flex-col bg-bg text-ink md:flex-row">
@@ -31,7 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                             <Link
                                 key={item.label}
                                 href={item.href}
-                                aria-current={url === item.href ? 'page' : undefined}
+                                aria-current={isCurrent(item.href) ? 'page' : undefined}
                                 className="rounded-sm px-3 py-2 text-sm font-medium whitespace-nowrap hover:bg-primary-soft aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary"
                             >
                                 {item.label}
@@ -62,7 +64,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 )}
             </aside>
 
-            <main className="flex-1 p-6 md:p-10">{children}</main>
+            <main className="flex flex-1 flex-col gap-6 p-6 md:p-10">
+                {typeof toast === 'string' && (
+                    <p role="status" className="rounded-sm bg-success-soft p-3 text-sm text-success">
+                        {toast}
+                    </p>
+                )}
+                {children}
+            </main>
         </div>
     );
 }

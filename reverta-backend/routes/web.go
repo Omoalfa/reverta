@@ -11,7 +11,9 @@ import (
 
 	"app/handlers/admin"
 	"app/handlers/admindashboard"
+	"app/handlers/adminproperties"
 	"app/handlers/adminsessions"
+	"app/handlers/admintitlereviews"
 	"app/handlers/landing"
 )
 
@@ -26,6 +28,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Prefix("/admin").Middleware(auth.Authenticate{}, admin.Only{}).Group(func(route *routing.Router) {
 		route.Get("", admindashboard.Show).Name("dashboard")
 		route.Post("/logout", adminsessions.Destroy)
+
+		route.Get("/properties", adminproperties.Index)
+		route.Get("/properties/{property}", adminproperties.Show)
+		route.Post("/properties/{property}/title-review", admintitlereviews.Store)
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

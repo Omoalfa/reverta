@@ -168,3 +168,32 @@ func TestListingInADealIsLocked(t *testing.T) {
 		t.Errorf("locked listing was edited: title = %q", unchanged.Title)
 	}
 }
+
+func TestDevelopersFilterListingsByLocation(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	abuja := client.Create(factories.Property.State(factories.TitleVerified), func(p *models.Property) {
+		p.State, p.City, p.Area = "FCT", "Abuja", "Wuse 2"
+	})
+	client.Create(factories.Property.State(factories.TitleVerified), func(p *models.Property) {
+		p.State, p.City, p.Area = "Lagos", "Lagos", "Ikoyi"
+	})
+	client.Create(factories.Property, func(p *models.Property) {
+		p.State, p.City, p.Area = "FCT", "Abuja", "Gwarinpa"
+	})
+
+	client.ActingAs(&developer).GetJSON("/api/v1/properties?state=FCT&city=abuja").
+		AssertOK().
+		AssertJSONPath("total", float64(1)).
+		AssertJSONPath("data.0.id", float64(abuja.ID))
+}
+
+func TestDevelopersCannotFilterTheirWayToUnverifiedListings(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	client.Create(factories.Property)
+
+	client.ActingAs(&developer).GetJSON("/api/v1/properties?title_status=pending").
+		AssertOK().
+		AssertJSONPath("total", float64(0))
+}

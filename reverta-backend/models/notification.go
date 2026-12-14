@@ -2,6 +2,12 @@ package models
 
 import "time"
 
+// Notification types, stored in Notification.Type.
+const (
+	NotifyTitleVerified = "title_verified"
+	NotifyTitleRejected = "title_rejected"
+)
+
 // Notification is an in-app message. Link is a portal or admin path, built when the notification is created.
 type Notification struct {
 	ID        int64      `json:"id"`
