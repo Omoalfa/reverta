@@ -7,7 +7,7 @@ export default function App() {
   const [api, setApi] = useState<ApiStatus>({ state: 'checking' })
 
   useEffect(() => {
-    fetch('/api/version')
+    fetch('/api/v1/version')
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
       .then((body: { laravel: string }) => setApi({ state: 'up', version: body.laravel }))
       .catch(() => setApi({ state: 'down' }))
