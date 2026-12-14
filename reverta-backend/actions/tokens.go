@@ -40,6 +40,15 @@ func RevokeToken(ctx context.Context, plain string) error {
 	return err
 }
 
+// DeviceName labels a token in the user's device list, falling back when the client didn't name itself.
+func DeviceName(name string) string {
+	if name == "" {
+		return "Reverta portal"
+	}
+
+	return name
+}
+
 func HashToken(plain string) string {
 	sum := sha256.Sum256([]byte(plain))
 
