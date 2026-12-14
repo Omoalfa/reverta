@@ -1,29 +1,46 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+import AdminLayout from '../../layouts/AdminLayout';
 
 interface Props {
-    admin: { name: string; email: string };
+    stats: { awaiting_review: number; live_deals: number; awaiting_deposit: number };
 }
 
-export default function Dashboard({ admin }: Props) {
+export default function Dashboard({ stats }: Props) {
     return (
         <>
-            <Head title="Admin" />
+            <Head title="Admin overview" />
 
-            <main className="flex min-h-screen flex-col gap-4 bg-zinc-50 p-8 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-                <header className="flex items-center justify-between">
-                    <h1 className="text-lg font-semibold">Reverta admin</h1>
+            <div className="flex flex-col gap-6">
+                <h1 className="font-display text-2xl font-bold tracking-[-0.02em]">Overview</h1>
 
-                    <Form action="/admin/logout" method="post">
-                        <button type="submit" className="text-sm underline underline-offset-4">
-                            Log out
-                        </button>
-                    </Form>
-                </header>
-
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    Signed in as {admin.name} ({admin.email})
-                </p>
-            </main>
+                <div className="flex flex-wrap gap-4">
+                    <Stat
+                        label="Titles to review"
+                        value={stats.awaiting_review}
+                        sub="Properties waiting on a title check"
+                    />
+                    <Stat label="Live deals" value={stats.live_deals} sub="Not yet handed back to the owner" />
+                    <Stat
+                        label="Awaiting deposit"
+                        value={stats.awaiting_deposit}
+                        sub="Escrow holds with no money in yet"
+                    />
+                </div>
+            </div>
         </>
+    );
+}
+
+Dashboard.layout = (page: ReactNode) => <AdminLayout>{page}</AdminLayout>;
+
+function Stat({ label, value, sub }: { label: string; value: number; sub: string }) {
+    return (
+        <section className="rv-card rv-stat">
+            <p className="rv-stat-label">{label}</p>
+            <p className="rv-stat-value">{value.toLocaleString('en-NG')}</p>
+            <p className="rv-stat-sub">{sub}</p>
+        </section>
     );
 }

@@ -1,3 +1,7 @@
+import { Head } from '@inertiajs/react';
+
+import logo from '../assets/reverta-logo.svg';
+
 interface Props {
     error: {
         status: number;
@@ -8,14 +12,18 @@ interface Props {
 export default function Error({ error }: Props) {
     return (
         <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
-            </div>
+            <Head title={error.message} />
+
+            <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-bg px-6 text-center text-ink">
+                <img src={logo} alt="Reverta" className="w-28" />
+                <div className="flex flex-col gap-2">
+                    <p className="rv-figure text-5xl font-bold text-primary">{error.status}</p>
+                    <p className="text-ink-muted">{error.message}</p>
+                </div>
+                <a href="/" className="rv-btn">
+                    Go to the home page
+                </a>
+            </main>
         </>
     );
 }

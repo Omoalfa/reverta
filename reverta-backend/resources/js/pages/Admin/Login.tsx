@@ -1,62 +1,87 @@
 import { Form, Head } from '@inertiajs/react';
 
+import logo from '../../assets/reverta-logo.svg';
+
 export default function Login() {
     return (
         <>
             <Head title="Admin login" />
 
-            <main className="flex min-h-screen items-center justify-center bg-zinc-50 p-6 dark:bg-zinc-950">
-                <Form
-                    action="/admin/login"
-                    method="post"
-                    resetOnError={['password']}
-                    className="flex w-full max-w-sm flex-col gap-4 rounded-lg bg-white p-8 shadow-sm dark:bg-zinc-900"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Reverta admin</h1>
+            <main className="flex min-h-screen items-center justify-center bg-bg px-6 py-12 text-ink">
+                <div className="flex w-full max-w-sm flex-col gap-6">
+                    <div className="flex flex-col gap-1">
+                        <img src={logo} alt="Reverta" className="w-32" />
+                        <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Admin</span>
+                    </div>
 
-                            <label className="flex flex-col gap-1 text-sm text-zinc-700 dark:text-zinc-300">
-                                Email
-                                <input
-                                    type="email"
+                    <h1 className="font-display text-2xl font-bold tracking-[-0.02em]">Log in</h1>
+
+                    <Form
+                        action="/admin/login"
+                        method="post"
+                        resetOnError={['password']}
+                        className="flex flex-col gap-4"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <Field
+                                    label="Email"
                                     name="email"
+                                    type="email"
                                     autoComplete="username"
-                                    required
+                                    error={errors.email}
                                     autoFocus
-                                    className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
                                 />
-                                {errors.email && <span className="text-red-600">{errors.email}</span>}
-                            </label>
-
-                            <label className="flex flex-col gap-1 text-sm text-zinc-700 dark:text-zinc-300">
-                                Password
-                                <input
-                                    type="password"
+                                <Field
+                                    label="Password"
                                     name="password"
+                                    type="password"
                                     autoComplete="current-password"
-                                    required
-                                    className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
+                                    error={errors.password}
                                 />
-                                {errors.password && <span className="text-red-600">{errors.password}</span>}
-                            </label>
 
-                            <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                                <input type="checkbox" name="remember" value="1" />
-                                Remember me
-                            </label>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" name="remember" value="1" className="accent-primary" />
+                                    Remember me
+                                </label>
 
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
-                            >
-                                Log in
-                            </button>
-                        </>
-                    )}
-                </Form>
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="rv-btn rv-btn-primary justify-center"
+                                >
+                                    {processing ? 'Logging in…' : 'Log in'}
+                                </button>
+                            </>
+                        )}
+                    </Form>
+                </div>
             </main>
         </>
+    );
+}
+
+function Field({ label, error, ...input }: { label: string; error?: string } & React.ComponentProps<'input'>) {
+    const id = `admin-${input.name}`;
+
+    return (
+        <div className="flex flex-col gap-1">
+            <label htmlFor={id} className="text-sm font-medium">
+                {label}
+            </label>
+            <input
+                id={id}
+                required
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-error` : undefined}
+                className="h-10 rounded-sm border border-line bg-surface px-3 text-ink aria-invalid:border-danger"
+                {...input}
+            />
+            {error && (
+                <p id={`${id}-error`} className="text-sm text-danger">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 }

@@ -2,13 +2,31 @@ package admindashboard
 
 import (
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/models"
 )
 
 func Show(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
+	awaitingReview, err := model.Query[models.Property]().WhereEq("title_status", models.TitlePending).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	liveDeals, err := model.Query[models.Deal]().Where("status", "<>", models.DealHandedOver).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	awaitingDeposit, err := model.Query[models.EscrowHold]().WhereEq("status", models.EscrowAwaitingDeposit).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 
-	return inertia.Render("Admin/Dashboard", inertia.Props{"admin": map[string]string{"name": user.Name, "email": user.Email}})
+	return inertia.Render("Admin/Dashboard", inertia.Props{
+		"stats": map[string]int{
+			"awaiting_review":  awaitingReview,
+			"live_deals":       liveDeals,
+			"awaiting_deposit": awaitingDeposit,
+		},
+	})
 }

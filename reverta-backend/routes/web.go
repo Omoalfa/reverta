@@ -12,11 +12,11 @@ import (
 	"app/handlers/admin"
 	"app/handlers/admindashboard"
 	"app/handlers/adminsessions"
-	"app/handlers/welcome"
+	"app/handlers/landing"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", landing.Show)
 
 	route.Prefix("/admin").Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", adminsessions.Create).Name("login")

@@ -68,3 +68,25 @@ func TestAdminLogsOut(t *testing.T) {
 
 	client.Get("/admin").AssertRedirect("/admin/login")
 }
+
+func TestAdminOverviewCountsWorkWaitingOnAdmins(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.AsAdmin))
+	client.CreateMany(2, factories.Property)
+	client.Create(factories.Property.State(factories.TitleVerified))
+	deal := createDeal(client)
+	client.Create(factories.EscrowHold.State(factories.UpfrontPaymentFor(deal, 5_000_000*100)))
+
+	client.ActingAs(&admin).Get("/admin").
+		AssertOK().
+		AssertProp("admin.name", admin.Name).
+		AssertProp("stats.awaiting_review", 2).
+		AssertProp("stats.live_deals", 1).
+		AssertProp("stats.awaiting_deposit", 1)
+}
+
+func TestPagesShareNoAdminWithGuests(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/admin/login").AssertOK().AssertProp("admin", nil)
+}
