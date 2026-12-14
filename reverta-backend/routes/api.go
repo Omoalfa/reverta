@@ -8,6 +8,7 @@ import (
 
 	"app/handlers/apitokens"
 	"app/handlers/me"
+	"app/handlers/properties"
 	"app/handlers/registrations"
 	"app/handlers/tokens"
 )
@@ -20,4 +21,9 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal := route.Middleware(auth.Via(apitokens.User))
 	portal.Get("/me", me.Show)
 	portal.Delete("/auth/session", tokens.Destroy)
+
+	portal.Get("/properties", properties.Index)
+	portal.Post("/properties", properties.Store)
+	portal.Get("/properties/{property}", properties.Show)
+	portal.Patch("/properties/{property}", properties.Update)
 }

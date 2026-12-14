@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 type IntendedUse string
@@ -88,6 +89,24 @@ type Property struct {
 
 func (p Property) IsLocked() bool {
 	return p.Status != PropertyListed
+}
+
+// IsOpenToDevelopers reports whether developers may see and propose on the listing.
+func (p Property) IsOpenToDevelopers() bool {
+	return p.Status == PropertyListed && p.TitleStatus == TitleVerified
+}
+
+// OpenToDevelopers narrows a query to the listings IsOpenToDevelopers allows.
+func OpenToDevelopers(q *model.Builder[Property]) *model.Builder[Property] {
+	return q.WhereEq("status", PropertyListed).WhereEq("title_status", TitleVerified)
+}
+
+// NigerianStates are the 36 states and the FCT, as stored in Property.State.
+var NigerianStates = []string{
+	"Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta",
+	"Ebonyi", "Edo", "Ekiti", "Enugu", "FCT", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi",
+	"Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto",
+	"Taraba", "Yobe", "Zamfara",
 }
 
 // Title document types, stored as File.Type in Property.Documents.

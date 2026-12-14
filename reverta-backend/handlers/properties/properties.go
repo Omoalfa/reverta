@@ -1,0 +1,148 @@
+package properties
+
+import (
+	"net/http"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/policies"
+)
+
+type PropertyForm struct {
+	Title             string                 `json:"title"`
+	State             string                 `json:"state"`
+	City              string                 `json:"city"`
+	Area              string                 `json:"area"`
+	PlotSizeSqm       int64                  `json:"plot_size_sqm"`
+	IntendedUse       models.IntendedUse     `json:"intended_use"`
+	SiteCondition     models.SiteCondition   `json:"site_condition"`
+	DevelopmentType   models.DevelopmentType `json:"development_type"`
+	ExistingStructure *string                `json:"existing_structure"`
+	Description       string                 `json:"description"`
+	DesiredTerms      *string                `json:"desired_terms"`
+}
+
+func (f *PropertyForm) Rules() validation.Rules {
+	hasBuilding := f.SiteCondition == models.ExistingBuilding
+
+	return validation.For(f,
+		rule.Field(&f.Title, rule.Required, rule.Max(255)),
+		rule.Field(&f.State, rule.Required, rule.In(models.NigerianStates...)),
+		rule.Field(&f.City, rule.Required, rule.Max(100)),
+		rule.Field(&f.Area, rule.Required, rule.Max(100)),
+		rule.Field(&f.PlotSizeSqm, rule.Required, rule.Min(1), rule.Max(10_000_000)),
+		rule.Field(&f.IntendedUse, rule.Required, rule.In(models.Residential, models.Commercial, models.MixedUse, models.Industrial)),
+		rule.Field(&f.SiteCondition, rule.Required, rule.In(models.BareLand, models.ExistingBuilding)),
+		rule.Field(&f.DevelopmentType, rule.Required, rule.In(f.SiteCondition.DevelopmentTypes()...)),
+		rule.Field(&f.ExistingStructure, rule.When(hasBuilding, rule.Required), rule.Max(5000)),
+		rule.Field(&f.Description, rule.Required, rule.Max(5000)),
+		rule.Field(&f.DesiredTerms, rule.Max(2000)),
+	)
+}
+
+func (f *PropertyForm) fill(property *models.Property) {
+	property.Title = f.Title
+	property.State = f.State
+	property.City = f.City
+	property.Area = f.Area
+	property.PlotSizeSqm = f.PlotSizeSqm
+	property.IntendedUse = f.IntendedUse
+	property.SiteCondition = f.SiteCondition
+	property.DevelopmentType = f.DevelopmentType
+	property.ExistingStructure = f.ExistingStructure
+	if f.SiteCondition == models.BareLand {
+		property.ExistingStructure = nil
+	}
+	property.Description = f.Description
+	property.DesiredTerms = f.DesiredTerms
+}
+
+// Index lists an owner's own properties, or for a developer, the listings open to them.
+func Index(r *web.Request) *web.Response {
+	user := models.CurrentUser(r)
+	query := model.Query[models.Property]().Latest("created_at")
+
+	switch user.Role {
+	case models.Landowner:
+		query = query.WhereEq("owner_id", user.ID)
+	case models.Developer:
+		query = query.Scope(models.OpenToDevelopers)
+	default:
+		return web.Abort(http.StatusForbidden)
+	}
+
+	page, err := query.Paginate(r, r.Page(20))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(page)
+}
+
+func Store(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, policies.CreateProperty()); err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[PropertyForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	property := models.Property{OwnerID: models.CurrentUser(r).ID}
+	form.fill(&property)
+	if err := model.Create(r, &property); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(property)
+}
+
+func Show(r *web.Request) *web.Response {
+	property, err := model.FromRoute[models.Property](r, "property")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ViewProperty(&property)); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(property)
+}
+
+func Update(r *web.Request) *web.Response {
+	property, err := model.FromRoute[models.Property](r, "property")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.UpdateProperty(&property)); err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[PropertyForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// The title was checked against the old location and size, so changing them sends it back for review.
+	relocated := form.State != property.State || form.City != property.City ||
+		form.Area != property.Area || form.PlotSizeSqm != property.PlotSizeSqm
+	if relocated && property.TitleStatus != models.TitlePending {
+		property.TitleStatus = models.TitlePending
+		property.TitleNote = nil
+		property.TitleReviewedBy = nil
+		property.TitleReviewedAt = nil
+	}
+
+	form.fill(&property)
+	if err := model.Save(r, &property); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(property)
+}
