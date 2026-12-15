@@ -15,6 +15,14 @@ export function useProposal(id: number) {
   return useQuery({ queryKey: ['proposals', id], queryFn: () => api<Proposal>(`/proposals/${id}`) })
 }
 
+// Every open proposal on the owner's property, oldest first.
+export function usePropertyProposals(propertyId: number) {
+  return useQuery({
+    queryKey: ['proposals', 'property', propertyId],
+    queryFn: async () => (await api<{ data: Proposal[] }>(`/properties/${propertyId}/proposals`)).data,
+  })
+}
+
 // A proposal also shows on its listing, so both reload after a write. They reload after a refusal too: it means
 // the listing closed or the proposal moved on in the meantime, and the fresh copy shows which.
 function useRefresh() {
@@ -44,6 +52,15 @@ export function useSubmitProposal(propertyId: number) {
 export function useReviseProposal(id: number, version: number) {
   return useMutation({
     mutationFn: (terms: ProposalTerms) => api<Proposal>(`/proposals/${id}`, { method: 'PUT', body: { ...terms, version } }),
+    ...useRefresh(),
+  })
+}
+
+// `version` is the one the owner read, so a note can't land on terms they haven't seen.
+export function useRequestChanges(id: number) {
+  return useMutation({
+    mutationFn: (input: { version: number; note: string }) =>
+      api<Proposal>(`/proposals/${id}/change-requests`, { method: 'POST', body: input }),
     ...useRefresh(),
   })
 }

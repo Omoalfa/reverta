@@ -100,15 +100,25 @@ function Prose({ children }: { children: string }) {
 }
 
 // The facts card beside the photos. `children` follow the list.
-export function FactsCard({ property, wantedLabel, children }: { property: Property; wantedLabel: string; children?: ReactNode }) {
-  const proposals = property.proposals_count ?? 0
+export function FactsCard({
+  property,
+  viewer,
+  children,
+}: {
+  property: Property
+  viewer: 'owner' | 'developer'
+  children?: ReactNode
+}) {
+  const count = property.proposals_count ?? 0
+  // An owner's count leaves out proposals they've sent back for changes; a developer's has every open one.
+  const proposals = viewer === 'owner' ? `${count || 'None'} waiting for you` : count ? `${formatNumber(count)} open` : 'None yet'
   const facts = [
     ['Plot size', `${formatNumber(property.plot_size_sqm)} m²`],
     ['On the site', label(property.site_condition)],
-    [wantedLabel, label(property.development_type)],
+    [viewer === 'owner' ? 'You want' : 'Owner wants', label(property.development_type)],
     ['Intended use', label(property.intended_use)],
     ['Listed', formatDate(property.created_at)],
-    ['Proposals', proposals === 0 ? 'None yet' : `${formatNumber(proposals)} waiting`],
+    ['Proposals', proposals],
   ]
 
   return (

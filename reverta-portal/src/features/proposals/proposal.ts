@@ -1,5 +1,11 @@
-import type { Proposal, ProposalTerms } from '../../api/types'
+import type { Proposal, ProposalTerms, UnitGroup } from '../../api/types'
 import { formatFloors, formatNaira, formatNumber, formatShare, plural } from '../../lib/format'
+
+// Which side of the proposal is reading.
+export type Viewer = 'owner' | 'developer'
+
+// Where the developer's proposal pages lead back to.
+export const myProposals = { to: '/dev/proposals', label: 'My proposals' }
 
 export function isOpen(proposal: Proposal) {
   return proposal.status === 'pending' || proposal.status === 'changes_requested'
@@ -13,6 +19,16 @@ export function sentAt(proposal: Proposal) {
 // What the owner has said about the current version, oldest first.
 export function notesOnCurrent(proposal: Proposal) {
   return proposal.history.filter((event) => event.note && event.version === proposal.version)
+}
+
+// The lease starts when the building is finished, so the property comes back after both, counted from `from`.
+export function handoverYear(from: Date, months?: number, years?: number) {
+  if (!months || !years) return undefined
+  return new Date(from.getFullYear() + years, from.getMonth() + months, 1).getFullYear()
+}
+
+export function unitTotal(units: UnitGroup[]) {
+  return units.reduce((sum, unit) => sum + unit.count, 0)
 }
 
 export type Change = { name: string; from?: string; to?: string }

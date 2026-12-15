@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { formatDate, plural } from '../../lib/format'
 import { useProperty } from './api'
 import { DocumentRow } from './DocumentRow'
+import { isOpenToDevelopers } from './property'
 import { FactsCard, PropertyDetail, PropertyDetailSkeleton, Section } from './PropertyDetail'
 
 // The owner's view of their own listing: where it stands, what to do next, and everything they entered.
@@ -67,7 +68,16 @@ function OwnerProperty({ property }: { property: Property }) {
           </Link>
         )
       }
-      aside={<FactsCard property={property} wantedLabel="You want" />}
+      aside={
+        <FactsCard property={property} viewer="owner">
+          {/* With proposals waiting, the notice above has the button. */}
+          {isOpenToDevelopers(property) && !property.proposals_count && (
+            <Link to={`/owner/properties/${property.id}/proposals`} className="rv-btn h-11 justify-center">
+              See proposals
+            </Link>
+          )}
+        </FactsCard>
+      }
       terms={{ title: 'Your desired terms', empty: 'You haven’t named any terms. Developers will propose their own.' }}
     >
       <Section title="Title documents">
@@ -139,8 +149,17 @@ function Standing({ property, edit }: { property: Property; edit: string }) {
   const waiting = property.proposals_count ?? 0
   if (waiting > 0) {
     return (
-      <Notice icon={Inbox} tone="success" title={`${plural(waiting, 'proposal')} waiting for you`}>
-        You’ll be able to compare and answer them here soon.
+      <Notice icon={Inbox} tone="success" title={`${plural(waiting, 'proposal')} waiting for you`}
+        action={
+          <Link
+            to={`/owner/properties/${property.id}/proposals`}
+            className="rv-btn rv-btn-primary min-h-11 shrink-0 justify-center md:min-h-0"
+          >
+            {waiting === 1 ? 'Read it' : 'Compare them'}
+          </Link>
+        }
+      >
+        {waiting === 1 ? 'See what the developer offers.' : 'See what each developer offers, side by side.'}
       </Notice>
     )
   }

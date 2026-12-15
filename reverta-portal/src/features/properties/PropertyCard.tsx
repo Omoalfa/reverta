@@ -56,7 +56,7 @@ function Standing({ property }: { property: Property }) {
   if (property.title_status === 'rejected') return <>Hidden from developers until the title is fixed.</>
 
   const waiting = property.proposals_count ?? 0
-  if (waiting === 0) return <>Open to developers. No proposals yet.</>
+  if (waiting === 0) return <>Open to developers. No proposals waiting for you.</>
 
   return <span className="text-label text-primary rv-figure">{plural(waiting, 'proposal')} waiting for you</span>
 }

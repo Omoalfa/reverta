@@ -86,6 +86,7 @@ export type Proposal = ProposalTerms & {
   reject_reason: string | null
   version: number
   history: ProposalEvent[]
+  developer?: { id: number; name: string }
   property?: Property
   created_at: string
   updated_at: string

@@ -14,6 +14,7 @@ import (
 	"app/handlers/properties"
 	"app/handlers/propertydocuments"
 	"app/handlers/propertyphotos"
+	"app/handlers/propertyproposals"
 	"app/handlers/proposals"
 	"app/handlers/registrations"
 	"app/handlers/tokens"
@@ -44,6 +45,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Delete("/properties/{property}/documents/{document}", propertydocuments.Destroy)
 
 	portal.Get("/proposals", proposals.Index)
+	portal.Get("/properties/{property}/proposals", propertyproposals.Index)
 	portal.Post("/properties/{property}/proposals", proposals.Store)
 	portal.Get("/proposals/{proposal}", proposals.Show)
 	portal.Put("/proposals/{proposal}", proposals.Update)

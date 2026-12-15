@@ -1,15 +1,16 @@
 import type { ProposalTerms } from '../../api/types'
 import { formatFloors, formatNaira, formatShare, plural } from '../../lib/format'
+import { handoverYear, unitTotal, type Viewer } from './proposal'
 
 // A proposal's terms at a glance. Terms not filled in yet show a dash, so the form's summary can grow as the
-// developer types. The lease starts when the building is finished, so handover is both added to `from`.
-export function TermsList({ terms, from }: { terms: Partial<ProposalTerms>; from: Date }) {
+// developer types.
+export function TermsList({ terms, from, viewer = 'developer' }: { terms: Partial<ProposalTerms>; from: Date; viewer?: Viewer }) {
   const { lease_years, construction_months, units = [], floors, upfront_payment_kobo, owner_share_bps } = terms
-  const total = units.reduce((sum, unit) => sum + unit.count, 0)
+  const total = unitTotal(units)
 
   const rows: [string, string | undefined][] = [
     ['Upfront payment', upfront_payment_kobo === undefined ? undefined : formatNaira(upfront_payment_kobo)],
-    ['Owner’s share of rent', owner_share_bps === undefined ? undefined : formatShare(owner_share_bps)],
+    [viewer === 'owner' ? 'Your share of rent' : 'Owner’s share of rent', owner_share_bps === undefined ? undefined : formatShare(owner_share_bps)],
     ['Lease', lease_years && plural(lease_years, 'year')],
     ['Construction', construction_months && plural(construction_months, 'month')],
     ['Building', floors && formatFloors(floors)],
@@ -36,14 +37,9 @@ export function TermsList({ terms, from }: { terms: Partial<ProposalTerms>; from
         </ul>
       )}
       <div className="rounded-sm bg-primary-soft p-3">
-        <p className="text-body-sm text-ink">Back to the owner around</p>
+        <p className="text-body-sm text-ink">{viewer === 'owner' ? 'Back to you around' : 'Back to the owner around'}</p>
         <p className="text-h3 text-primary rv-figure">{handoverYear(from, construction_months, lease_years) ?? '–'}</p>
       </div>
     </div>
   )
-}
-
-function handoverYear(from: Date, months?: number, years?: number) {
-  if (!months || !years) return undefined
-  return new Date(from.getFullYear() + years, from.getMonth() + months, 1).getFullYear()
 }

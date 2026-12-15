@@ -98,10 +98,25 @@ func eachTypeOnce(_ context.Context, field validation.Field) error {
 	return nil
 }
 
-// ProposalView is a proposal with its property as the person asking may see it.
+// ProposalView is a proposal with its property as the person asking may see it. The developer goes by name
+// only: contact details stay private until there is a deal.
 type ProposalView struct {
 	models.Proposal
-	Property *properties.PropertyView `json:"property,omitempty"`
+	Property  *properties.PropertyView `json:"property,omitempty"`
+	Developer *DeveloperName           `json:"developer,omitempty"`
+}
+
+type DeveloperName struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// WithDeveloper presents a proposal whose developer is loaded, without its property.
+func WithDeveloper(proposal models.Proposal) ProposalView {
+	return ProposalView{
+		Proposal:  proposal,
+		Developer: &DeveloperName{ID: proposal.Developer.ID, Name: proposal.Developer.Name},
+	}
 }
 
 // Index lists the developer's own proposals, newest first, whatever became of them.
@@ -112,7 +127,7 @@ func Index(r *web.Request) *web.Response {
 
 	page, err := model.Query[models.Proposal]().
 		WhereEq("developer_id", models.CurrentUser(r).ID).
-		With("property").
+		With("property", "developer").
 		Latest("created_at").
 		OrderByDesc("id").
 		Paginate(r, r.Page(20))
@@ -202,14 +217,14 @@ func Update(r *web.Request) *web.Response {
 	return web.JSON(proposal)
 }
 
-// FromRoute finds the proposal in the URL with its property, which policies need to know the owner.
+// FromRoute finds the proposal in the URL with its developer and its property, which policies need to know the owner.
 func FromRoute(r *web.Request) (models.Proposal, error) {
 	proposal, err := model.FromRoute[models.Proposal](r, "proposal")
 	if err != nil {
 		return proposal, err
 	}
 
-	return model.Query[models.Proposal]().With("property").Find(r, proposal.ID)
+	return model.Query[models.Proposal]().With("property", "developer").Find(r, proposal.ID)
 }
 
 // Conflict turns an action's refusal into a 409 that says what to do. Other errors pass through.
@@ -232,5 +247,8 @@ func Conflict(err error) error {
 func present(r *web.Request, proposal models.Proposal) (ProposalView, error) {
 	property, err := properties.Present(r, *proposal.Property)
 
-	return ProposalView{Proposal: proposal, Property: &property}, err
+	view := WithDeveloper(proposal)
+	view.Property = &property
+
+	return view, err
 }

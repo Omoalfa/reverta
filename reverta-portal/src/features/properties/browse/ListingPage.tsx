@@ -26,7 +26,7 @@ function Listing({ property, back }: { property: Property; back: string }) {
       back={{ to: back, label: 'Browse properties' }}
       aside={
         <>
-          <FactsCard property={property} wantedLabel="Owner wants">
+          <FactsCard property={property} viewer="developer">
             {!property.my_proposal && (
               <Link to={`/dev/properties/${property.id}/propose`} state={state} className="rv-btn rv-btn-primary h-11 justify-center">
                 Submit proposal

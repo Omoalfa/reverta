@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 
 import type { Property, Proposal } from '../../api/types'
 import { isOpenToDevelopers } from '../properties/property'
 import { useReviseProposal } from './api'
 import { LoadedProposal } from './LoadedProposal'
 import { OwnerNotes } from './OwnerNotes'
-import { isOpen } from './proposal'
+import { isOpen, myProposals } from './proposal'
 import { ProposalForm } from './ProposalForm'
 import { ProposeSkeleton } from './ProposePage'
 
 export function RevisePage() {
   return (
-    <LoadedProposal skeleton={<ProposeSkeleton />}>
+    <LoadedProposal id={Number(useParams().id)} back={myProposals} skeleton={<ProposeSkeleton />}>
       {(proposal, property) =>
         // Nothing to revise once it's settled or the listing closes. The proposal's page says why.
         isOpen(proposal) && isOpenToDevelopers(property) ? (
@@ -37,7 +37,7 @@ function Revise({ proposal, property }: { proposal: Proposal; property: Property
       property={property}
       back={{ to: page, label: 'Back to the proposal' }}
       previous={editing}
-      notice={<OwnerNotes proposal={proposal} />}
+      notice={<OwnerNotes proposal={proposal} viewer="developer" />}
       submit={submit}
       submitLabel={`Send version ${editing.version + 1}`}
       onSent={() => navigate(page, { replace: true })}

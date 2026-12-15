@@ -47,7 +47,7 @@ func SubmitProposal(ctx context.Context, propertyID, developerID int64, terms mo
 			return proposal, err
 		}
 
-		return proposal, tellOwner(ctx, property, models.NotifyProposalReceived, "You have a new proposal on %q.")
+		return proposal, tellOwner(ctx, property, proposal, models.NotifyProposalReceived, "You have a new proposal on %q.")
 	})
 }
 
@@ -71,7 +71,7 @@ func ReviseProposal(ctx context.Context, proposal models.Proposal, version int64
 			return proposal, err
 		}
 
-		return proposal, tellOwner(ctx, property, models.NotifyProposalRevised, "A developer revised their proposal on %q.")
+		return proposal, tellOwner(ctx, property, proposal, models.NotifyProposalRevised, "A developer revised their proposal on %q.")
 	})
 }
 
@@ -150,11 +150,11 @@ func lockOpenProposal(ctx context.Context, stale models.Proposal, version int64)
 	return property, proposal, nil
 }
 
-func tellOwner(ctx context.Context, property models.Property, kind, message string) error {
+func tellOwner(ctx context.Context, property models.Property, proposal models.Proposal, kind, message string) error {
 	return model.Create(ctx, &models.Notification{
 		UserID:  property.OwnerID,
 		Type:    kind,
 		Message: fmt.Sprintf(message, property.Title),
-		Link:    new(fmt.Sprintf("/owner/properties/%d", property.ID)),
+		Link:    new(fmt.Sprintf("/owner/properties/%d/proposals/%d", property.ID, proposal.ID)),
 	})
 }

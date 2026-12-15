@@ -50,7 +50,7 @@ func TestDeveloperSubmitsAProposal(t *testing.T) {
 	client.AssertDatabaseHas("notifications", map[string]any{
 		"user_id": property.OwnerID,
 		"type":    models.NotifyProposalReceived,
-		"link":    fmt.Sprintf("/owner/properties/%d", property.ID),
+		"link":    fmt.Sprintf("/owner/properties/%d/proposals/%d", property.ID, onlyProposal(t, client).ID),
 	})
 }
 
@@ -342,4 +342,33 @@ func TestEachSideHasItsOwnPartInANegotiation(t *testing.T) {
 	client.ActingAs(&rival).GetJSON(path).AssertNotFound()
 	client.ActingAs(&rival).PutJSON(path, offer(map[string]any{"version": 1})).AssertNotFound()
 	client.ActingAs(&rival).PostJSON(path+"/change-requests", note).AssertNotFound()
+}
+
+func TestOwnersCompareOpenProposals(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	property := client.Create(factories.Property.For("owner", owner).State(factories.TitleVerified))
+	first := client.Create(factories.Proposal.For("property", property))
+	second := client.Create(factories.Proposal.For("property", property).State(factories.ChangesRequested))
+	client.Create(factories.Proposal.For("property", property).State(factories.Withdrawn))
+	client.Create(factories.Proposal)
+	path := fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID)
+
+	client.ActingAs(&owner).GetJSON(path).
+		AssertOK().
+		AssertJSONPath("data.0.id", float64(first.ID)).
+		AssertJSONPath("data.0.developer.name", first.Developer.Name).
+		AssertJSONPath("data.1.id", float64(second.ID)).
+		AssertJSONMissingPath("data.2").
+		AssertDontSee(first.Developer.Email).
+		AssertDontSee(first.Developer.Phone)
+
+	client.ActingAs(&owner).GetJSON(fmt.Sprintf("/api/v1/proposals/%d", first.ID)).
+		AssertOK().
+		AssertJSONPath("developer.name", first.Developer.Name).
+		AssertDontSee(first.Developer.Email)
+
+	stranger := client.Create(factories.User)
+	client.ActingAs(first.Developer).GetJSON(path).AssertForbidden()
+	client.ActingAs(&stranger).GetJSON(path).AssertNotFound()
 }

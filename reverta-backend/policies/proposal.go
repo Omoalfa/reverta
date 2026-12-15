@@ -18,6 +18,20 @@ func ListProposals() auth.Ability[models.User] {
 	}
 }
 
+// CompareProposals is for the property's owner. Developers never see what others have offered.
+func CompareProposals(property *models.Property) auth.Ability[models.User] {
+	return func(ctx context.Context, user *models.User) error {
+		if err := ViewProperty(property)(ctx, user); err != nil {
+			return err
+		}
+		if !ownsProperty(user, property) {
+			return auth.Deny("Only the property's owner can compare its proposals.")
+		}
+
+		return nil
+	}
+}
+
 // CreateProposal lets developers propose on listings open to them. To everyone but the owner, a closed listing
 // looks like one that doesn't exist.
 func CreateProposal(property *models.Property) auth.Ability[models.User] {

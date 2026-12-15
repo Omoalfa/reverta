@@ -14,9 +14,11 @@ import { ListingPage } from './features/properties/browse/ListingPage'
 import { EditPropertyPage, NewPropertyPage } from './features/properties/form/PropertyFormPage'
 import { MyPropertiesPage } from './features/properties/MyPropertiesPage'
 import { OwnerPropertyPage } from './features/properties/OwnerPropertyPage'
+import { ComparePage } from './features/proposals/ComparePage'
 import { MyProposalPage } from './features/proposals/MyProposalPage'
 import { MyProposalsPage } from './features/proposals/MyProposalsPage'
 import { ProposePage } from './features/proposals/ProposePage'
+import { ReceivedProposalPage } from './features/proposals/ReceivedProposalPage'
 import { RevisePage } from './features/proposals/RevisePage'
 import { PortalShell } from './layouts/PortalShell'
 
@@ -58,6 +60,8 @@ const router = createBrowserRouter([
                 handle: { title: (location: Location) => (location.state?.created ? 'List a property' : 'Edit listing') },
               },
               { path: 'properties/:id', element: <OwnerPropertyPage />, handle: { title: 'Property' } },
+              { path: 'properties/:id/proposals', element: <ComparePage />, handle: { title: 'Proposals' } },
+              { path: 'properties/:id/proposals/:proposalId', element: <ReceivedProposalPage />, handle: { title: 'Proposal' } },
             ],
           },
           {

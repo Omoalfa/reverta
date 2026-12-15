@@ -81,7 +81,7 @@ function ProposalCard({ proposal, property }: { proposal: Proposal; property: Pr
             </h2>
             <Location property={property} />
           </div>
-          <ProposalBadge status={proposal.status} />
+          <ProposalBadge status={proposal.status} viewer="developer" />
         </div>
         <dl className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-8">
           {terms.map(([name, value]) => (
