@@ -56,6 +56,16 @@ export function formatNaira(kobo: number) {
   return `₦${numberFormat.format(Math.round(kobo / 100))}`
 }
 
+// A share held in basis points: 3250 is 32.5%.
+export function formatShare(bps: number) {
+  return `${bps / 100}%`
+}
+
+// "Bungalow", or "Storey building, 3 floors".
+export function formatFloors(floors: number) {
+  return floors === 1 ? 'Bungalow' : `Storey building, ${plural(floors, 'floor')}`
+}
+
 export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${formatNumber(Math.max(1, Math.round(bytes / 1024)))} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`

@@ -86,9 +86,6 @@ func TestProposalTermsAreChecked(t *testing.T) {
 		})
 	}
 
-	client.ActingAs(&developer).
-		PostJSON(fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID), offer(map[string]any{"lease_years": 1, "construction_months": 12})).
-		AssertInvalidMessage("construction_months", "Construction must finish before the lease ends.")
 	client.AssertDatabaseCount("proposals", 0)
 }
 

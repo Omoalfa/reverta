@@ -41,7 +41,16 @@ function describedBy(id: string, errors?: string[], hint?: ReactNode) {
   return hint ? `${id}-hint` : undefined
 }
 
-export function Field({ label, hint, errors, optional, suffix, className = '', ...input }: Chrome & ComponentProps<'input'> & { suffix?: string }) {
+export function Field({
+  label,
+  hint,
+  errors,
+  optional,
+  prefix,
+  suffix,
+  className = '',
+  ...input
+}: Chrome & Omit<ComponentProps<'input'>, 'prefix'> & { prefix?: string; suffix?: string }) {
   const id = useId()
 
   return (
@@ -51,9 +60,14 @@ export function Field({ label, hint, errors, optional, suffix, className = '', .
           id={id}
           aria-invalid={errors?.[0] ? true : undefined}
           aria-describedby={describedBy(id, errors, hint)}
-          className={`${control} h-11 md:h-10 ${suffix ? 'pr-12' : ''} ${className}`}
+          className={`${control} h-11 md:h-10 ${prefix ? 'pl-8' : ''} ${suffix ? 'pr-16' : ''} ${className}`}
           {...input}
         />
+        {prefix && (
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-body text-ink-muted">
+            {prefix}
+          </span>
+        )}
         {suffix && (
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-body-sm text-ink-muted">
             {suffix}
@@ -147,7 +161,7 @@ export function ChoiceCards<T extends string>({
   const error = errors?.[0]
 
   return (
-    <fieldset aria-describedby={error ? `${id}-error` : undefined} className="flex flex-col gap-1.5">
+    <fieldset data-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} className="flex flex-col gap-1.5">
       <legend className="mb-1.5 text-label">{legend}</legend>
       <div className={`grid gap-3 ${columns === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'sm:grid-cols-2'}`}>
         {choices.map((choice) => {

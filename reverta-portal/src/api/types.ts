@@ -59,6 +59,30 @@ export type Property = {
   documents?: FileLink[]
   document_types: string[]
   proposals_count?: number
+  my_proposal?: Proposal
+  created_at: string
+  updated_at: string
+}
+
+export type UnitGroup = { type: string; count: number }
+
+export type ProposalTerms = {
+  lease_years: number
+  development_plan: string
+  units: UnitGroup[]
+  /** Every level counting the ground floor: 1 is a bungalow. */
+  floors: number
+  construction_months: number
+  upfront_payment_kobo: number
+  owner_share_bps: number
+}
+
+export type Proposal = ProposalTerms & {
+  id: number
+  property_id: number
+  developer_id: number
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn'
+  reject_reason: string | null
   created_at: string
   updated_at: string
 }

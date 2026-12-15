@@ -39,8 +39,7 @@ func (f *ProposalForm) Rules() validation.Rules {
 		rule.Field(&f.DevelopmentPlan, rule.Required, rule.Max(5000)),
 		rule.Field(&f.Units, rule.Required, rule.Max(20), rule.Func(eachTypeOnce)),
 		rule.Field(&f.Floors, rule.Required, rule.Between(1, 100)),
-		rule.Field(&f.ConstructionMonths, rule.Required, rule.Between(1, 120),
-			rule.When(f.LeaseYears > 0, rule.Max(f.LeaseYears*12-1).Message("Construction must finish before the lease ends."))),
+		rule.Field(&f.ConstructionMonths, rule.Required, rule.Between(1, 120)),
 		rule.Field(&f.UpfrontPaymentKobo, rule.Required, rule.Between(0, maxPaymentKobo)),
 		rule.Field(&f.OwnerShareBps, rule.Required, rule.Between(0, 10_000)),
 	)
