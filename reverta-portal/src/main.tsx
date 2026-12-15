@@ -8,6 +8,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { SignupPage } from './features/auth/SignupPage'
 import { RequireAuth, RequireGuest, RequireRole, RoleHome } from './features/auth/guards'
 import { NotificationsPage } from './features/notifications/NotificationsPage'
+import { BrowsePage } from './features/properties/browse/BrowsePage'
 import { EditPropertyPage, NewPropertyPage } from './features/properties/form/PropertyFormPage'
 import { MyPropertiesPage } from './features/properties/MyPropertiesPage'
 import { PortalShell } from './layouts/PortalShell'
@@ -46,6 +47,14 @@ const router = createBrowserRouter([
               },
               // Until the listing page exists, a notification's link opens the listing's form.
               { path: 'properties/:id', element: <Navigate to="edit" replace /> },
+            ],
+          },
+          {
+            path: '/dev',
+            element: <RequireRole role="developer" />,
+            children: [
+              { index: true, element: <Navigate to="/dev/properties" replace /> },
+              { path: 'properties', element: <BrowsePage />, handle: { title: 'Browse properties' } },
             ],
           },
         ],

@@ -70,7 +70,7 @@ func Listings(user *models.User, filters Filters) (builder, error) {
 		When(filters.TitleStatus != "", func(q builder) builder { return q.WhereEq("title_status", filters.TitleStatus) }).
 		When(filters.Status != "", func(q builder) builder { return q.WhereEq("status", filters.Status) }).
 		When(filters.State != "", func(q builder) builder { return q.WhereEq("state", filters.State) }).
-		When(filters.City != "", func(q builder) builder { return q.WhereLike("city", filters.City, false) }).
+		When(filters.City != "", func(q builder) builder { return q.WhereLike("city", filters.City+"%", false) }).
 		When(filters.SiteCondition != "", func(q builder) builder { return q.WhereEq("site_condition", filters.SiteCondition) }).
 		When(filters.DevelopmentType != "", func(q builder) builder { return q.WhereEq("development_type", filters.DevelopmentType) }).
 		When(filters.IntendedUse != "", func(q builder) builder { return q.WhereEq("intended_use", filters.IntendedUse) }).

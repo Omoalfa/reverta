@@ -1,14 +1,13 @@
-import { Building2, CircleAlert, Landmark, MapPin, Ruler } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Property } from '../../api/types'
 import { StatusBadge } from '../../components/StatusBadge'
-import { formatNumber, label, plural } from '../../lib/format'
+import { plural } from '../../lib/format'
+import { Cover, Facts, Location } from './PropertySummary'
 
 // One listing in the owner's list: cover photo, where it is, what's wanted, and where it stands.
 export function PropertyCard({ property }: { property: Property }) {
-  const cover = property.photos[0]
-  const SiteIcon = property.site_condition === 'bare_land' ? Landmark : Building2
   const editable = property.status === 'listed'
 
   return (
@@ -17,19 +16,10 @@ export function PropertyCard({ property }: { property: Property }) {
         editable ? 'transition-colors hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus-ring)' : ''
       }`}
     >
-      <div className="relative aspect-[16/10] bg-primary-soft">
-        {cover ? (
-          <img src={cover.url} alt="" loading="lazy" className="size-full object-cover" />
-        ) : (
-          <div className="flex size-full items-center justify-center text-primary">
-            <SiteIcon size={40} strokeWidth={1.5} aria-hidden="true" />
-          </div>
-        )}
-        <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-          <StatusBadge value={property.title_status} prefix="Title" />
-          {property.status !== 'listed' && <StatusBadge value={property.status} />}
-        </div>
-      </div>
+      <Cover property={property}>
+        <StatusBadge value={property.title_status} prefix="Title" />
+        {property.status !== 'listed' && <StatusBadge value={property.status} />}
+      </Cover>
 
       <div className="flex flex-1 flex-col gap-3 p-4 md:p-5">
         <div className="flex flex-col gap-1">
@@ -43,24 +33,10 @@ export function PropertyCard({ property }: { property: Property }) {
               property.title
             )}
           </h2>
-          <p className="flex items-center gap-1 text-body-sm text-ink-muted">
-            <MapPin size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-            {property.area}, {property.city}, {property.state}
-          </p>
+          <Location property={property} />
         </div>
 
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-body-sm">
-          <div className="flex items-center gap-1">
-            <dt className="sr-only">Plot size</dt>
-            <Ruler size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-muted" />
-            <dd className="rv-figure">{formatNumber(property.plot_size_sqm)} m²</dd>
-          </div>
-          <div className="flex items-center gap-1">
-            <dt className="sr-only">Wanted</dt>
-            <SiteIcon size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-muted" />
-            <dd>{label(property.development_type)}</dd>
-          </div>
-        </dl>
+        <Facts property={property} />
 
         {property.title_status === 'rejected' && property.title_note && (
           <div className="flex gap-2 rounded-sm bg-danger-soft p-3 text-body-sm">

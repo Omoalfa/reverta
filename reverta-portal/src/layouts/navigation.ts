@@ -1,4 +1,4 @@
-import { Bell, Building2, type LucideIcon } from 'lucide-react'
+import { Bell, Building2, Search, type LucideIcon } from 'lucide-react'
 
 import type { Role } from '../api/types'
 
@@ -11,10 +11,13 @@ export const navigation: Record<Role, NavItem[]> = {
     { label: 'My properties', to: '/owner/properties', icon: Building2 },
     { label: 'Notifications', to: '/notifications', icon: Bell },
   ],
-  developer: [{ label: 'Notifications', to: '/notifications', icon: Bell }],
+  developer: [
+    { label: 'Browse properties', to: '/dev/properties', icon: Search },
+    { label: 'Notifications', to: '/notifications', icon: Bell },
+  ],
 }
 
 export const homeFor: Record<Role, string> = {
   landowner: '/owner/properties',
-  developer: '/notifications',
+  developer: '/dev/properties',
 }

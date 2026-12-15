@@ -96,7 +96,7 @@ export function TextArea({ label, hint, errors, optional, maxLength, value, clas
   )
 }
 
-export function Select({ label, hint, errors, optional, placeholder, options, className = '', ...select }: Chrome & ComponentProps<'select'> & { placeholder: string; options: { value: string; label: string }[] }) {
+export function Select({ label, hint, errors, optional, placeholder, options, className = '', ...select }: Chrome & ComponentProps<'select'> & { placeholder?: string; options: { value: string; label: string }[] }) {
   const id = useId()
 
   return (
@@ -108,9 +108,11 @@ export function Select({ label, hint, errors, optional, placeholder, options, cl
         className={`${control} h-11 md:h-10 ${className}`}
         {...select}
       >
-        <option value="" disabled>
-          {placeholder}
-        </option>
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

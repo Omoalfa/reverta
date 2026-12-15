@@ -182,10 +182,13 @@ func TestDevelopersFilterListingsByLocation(t *testing.T) {
 		p.State, p.City, p.Area = "FCT", "Abuja", "Gwarinpa"
 	})
 
-	client.ActingAs(&developer).GetJSON("/api/v1/properties?state=FCT&city=abuja").
-		AssertOK().
-		AssertJSONPath("total", float64(1)).
-		AssertJSONPath("data.0.id", float64(abuja.ID))
+	// The portal filters as the developer types, so the start of a city's name is enough.
+	for _, city := range []string{"abuja", "abu"} {
+		client.ActingAs(&developer).GetJSON("/api/v1/properties?state=FCT&city="+city).
+			AssertOK().
+			AssertJSONPath("total", float64(1)).
+			AssertJSONPath("data.0.id", float64(abuja.ID))
+	}
 }
 
 func TestDevelopersCannotFilterTheirWayToUnverifiedListings(t *testing.T) {

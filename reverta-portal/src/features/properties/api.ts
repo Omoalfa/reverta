@@ -26,6 +26,15 @@ export function useMyProperties(page: number) {
   })
 }
 
+// The listings open to developers. `query` is the filter query string, so each set of filters caches apart.
+export function useBrowseProperties(query: string) {
+  return useQuery({
+    queryKey: ['properties', 'browse', query],
+    queryFn: () => api<Page<Property>>(`/properties?${query}`),
+    placeholderData: (previous) => previous,
+  })
+}
+
 export function useProperty(id: number) {
   return useQuery({
     queryKey: ['properties', id],
