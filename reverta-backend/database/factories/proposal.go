@@ -1,6 +1,7 @@
 package factories
 
 import (
+	"go.laravel.com/db"
 	"go.laravel.com/factory"
 
 	"app/models"
@@ -10,10 +11,13 @@ const naira = 100
 
 var Proposal = factory.New(func(fake *factory.Faker) models.Proposal {
 	return models.Proposal{
-		LeaseYears:         int64(fake.Number(15, 30)),
-		DevelopmentPlan:    fake.Paragraph(),
-		UnitsPlanned:       int64(fake.Number(4, 24)),
-		UnitTypes:          pick(fake, []string{"2-bed flats", "3-bed terraces", "Shop units", "Mixed flats and shops"}),
+		LeaseYears:      int64(fake.Number(15, 30)),
+		DevelopmentPlan: fake.Paragraph(),
+		Units: db.NewJSON([]models.UnitGroup{
+			{Type: pick(fake, []string{"2-bed flat", "3-bed flat", "Studio flat"}), Count: int64(fake.Number(4, 24))},
+			{Type: "Shop", Count: int64(fake.Number(1, 6))},
+		}),
+		Floors:             int64(fake.Number(1, 5)),
 		ConstructionMonths: int64(fake.Number(12, 30)),
 		UpfrontPaymentKobo: int64(fake.Number(5, 40)) * 1_000_000 * naira,
 		OwnerShareBps:      int64(fake.Number(15, 40)) * 100,

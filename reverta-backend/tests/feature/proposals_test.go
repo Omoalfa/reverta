@@ -12,10 +12,13 @@ import (
 
 func offer(changes map[string]any) map[string]any {
 	form := map[string]any{
-		"lease_years":          25,
-		"development_plan":     "Twelve flats over three floors, with a borehole and solar power.",
-		"units_planned":        12,
-		"unit_types":           "2-bed flats",
+		"lease_years":      25,
+		"development_plan": "Twelve flats over three floors, with a borehole and solar power.",
+		"units": []map[string]any{
+			{"type": "2-bed flat", "count": 8},
+			{"type": "Shop", "count": 4},
+		},
+		"floors":               3,
 		"construction_months":  18,
 		"upfront_payment_kobo": 2_000_000_000,
 		"owner_share_bps":      3000,
@@ -34,7 +37,11 @@ func TestDeveloperSubmitsAProposal(t *testing.T) {
 		AssertCreated().
 		AssertJSONPath("status", "pending").
 		AssertJSONPath("upfront_payment_kobo", float64(2_000_000_000)).
-		AssertJSONPath("developer_id", float64(developer.ID))
+		AssertJSONPath("developer_id", float64(developer.ID)).
+		AssertJSONPath("floors", float64(3)).
+		AssertJSONPath("units.0.type", "2-bed flat").
+		AssertJSONPath("units.0.count", float64(8)).
+		AssertJSONPath("units.1.type", "Shop")
 
 	client.AssertDatabaseHas("notifications", map[string]any{
 		"user_id": property.OwnerID,
@@ -62,11 +69,13 @@ func TestProposalTermsAreChecked(t *testing.T) {
 		field string
 		value any
 	}{
-		"lease over 99 years":               {"lease_years", 100},
-		"no plan":                           {"development_plan", ""},
-		"no units":                          {"units_planned", 0},
+		"lease over 99 years": {"lease_years", 100},
+		"no plan":             {"development_plan", ""},
+		"no units":            {"units", []map[string]any{}},
+
 		"upfront payment left out":          {"upfront_payment_kobo", nil},
 		"negative payment":                  {"upfront_payment_kobo", -1},
+		"no floors":                         {"floors", 0},
 		"share over 100%":                   {"owner_share_bps", 10_001},
 		"building for longer than 10 years": {"construction_months", 121},
 	} {
@@ -172,4 +181,25 @@ func TestAListingShowsTheDeveloperTheirOwnPendingProposal(t *testing.T) {
 
 	mine := client.Create(factories.Proposal.For("property", property).For("developer", developer))
 	client.ActingAs(&developer).GetJSON(path).AssertOK().AssertJSONPath("my_proposal.id", float64(mine.ID))
+}
+
+func TestUnitsAreCheckedOneByOne(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+
+	for name, tt := range map[string]struct {
+		field string
+		units []map[string]any
+	}{
+		"no type":        {"units.1.type", []map[string]any{{"type": "Shop", "count": 2}, {"type": "", "count": 3}}},
+		"no count":       {"units.0.count", []map[string]any{{"type": "Shop", "count": 0}}},
+		"the same twice": {"units", []map[string]any{{"type": "Shop", "count": 2}, {"type": "shop ", "count": 3}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client.ActingAs(&developer).
+				PostJSON(fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID), offer(map[string]any{"units": tt.units})).
+				AssertInvalid(tt.field)
+		})
+	}
 }
