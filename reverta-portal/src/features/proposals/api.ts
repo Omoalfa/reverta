@@ -56,11 +56,26 @@ export function useReviseProposal(id: number, version: number) {
   })
 }
 
-// `version` is the one the owner read, so a note can't land on terms they haven't seen.
+// The owner's answers. Each names the version they read, so none can land on terms they haven't seen.
 export function useRequestChanges(id: number) {
   return useMutation({
     mutationFn: (input: { version: number; note: string }) =>
       api<Proposal>(`/proposals/${id}/change-requests`, { method: 'POST', body: input }),
+    ...useRefresh(),
+  })
+}
+
+export function useAcceptProposal(id: number) {
+  return useMutation({
+    mutationFn: (version: number) => api<Proposal>(`/proposals/${id}/acceptance`, { method: 'POST', body: { version } }),
+    ...useRefresh(),
+  })
+}
+
+export function useRejectProposal(id: number) {
+  return useMutation({
+    mutationFn: ({ version, note }: { version: number; note: string }) =>
+      api<Proposal>(`/proposals/${id}/rejection`, { method: 'POST', body: { version, reason: note } }),
     ...useRefresh(),
   })
 }

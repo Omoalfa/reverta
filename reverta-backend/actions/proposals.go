@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -42,7 +43,7 @@ func SubmitProposal(ctx context.Context, propertyID, developerID int64, terms mo
 			return proposal, ErrAlreadyProposed
 		}
 
-		proposal.Record(models.ProposalEvent{Type: models.ProposalEventSubmitted, Terms: &terms})
+		proposal.Record(date.Now(ctx), models.ProposalEvent{Type: models.ProposalEventSubmitted, Terms: &terms})
 		if err := model.Create(ctx, &proposal); err != nil {
 			return proposal, err
 		}
@@ -66,7 +67,7 @@ func ReviseProposal(ctx context.Context, proposal models.Proposal, version int64
 		proposal.ProposalTerms = terms
 		proposal.Version++
 		proposal.Status = models.ProposalPending
-		proposal.Record(models.ProposalEvent{Type: models.ProposalEventRevised, Terms: &terms})
+		proposal.Record(date.Now(ctx), models.ProposalEvent{Type: models.ProposalEventRevised, Terms: &terms})
 		if err := model.Save(ctx, &proposal); err != nil {
 			return proposal, err
 		}
@@ -85,18 +86,46 @@ func RequestProposalChanges(ctx context.Context, proposal models.Proposal, versi
 		}
 
 		proposal.Status = models.ProposalChangesRequested
-		proposal.Record(models.ProposalEvent{Type: models.ProposalEventChangesRequested, Note: note})
+		proposal.Record(date.Now(ctx), models.ProposalEvent{Type: models.ProposalEventChangesRequested, Note: note})
 		if err := model.Save(ctx, &proposal); err != nil {
 			return proposal, err
 		}
 
-		return proposal, model.Create(ctx, &models.Notification{
-			UserID:  proposal.DeveloperID,
-			Type:    models.NotifyProposalChangesRequested,
-			Message: fmt.Sprintf("The owner of %q asked for changes to your proposal.", property.Title),
-			Link:    new(fmt.Sprintf("/dev/proposals/%d", proposal.ID)),
-		})
+		return proposal, tellDeveloper(ctx, proposal, models.NotifyProposalChangesRequested,
+			fmt.Sprintf("The owner of %q asked for changes to your proposal.", property.Title))
 	})
+}
+
+// RejectProposal turns an open proposal down for good. The developer may still send a new one.
+func RejectProposal(ctx context.Context, proposal models.Proposal, version int64, reason *string) (models.Proposal, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Proposal, error) {
+		property, proposal, err := lockOpenProposal(ctx, proposal, version)
+		if err != nil {
+			return proposal, err
+		}
+		if err := turnDown(ctx, property, proposal, reason); err != nil {
+			return proposal, err
+		}
+
+		return model.Query[models.Proposal]().Find(ctx, proposal.ID)
+	})
+}
+
+func turnDown(ctx context.Context, property models.Property, proposal models.Proposal, reason *string) error {
+	event := models.ProposalEvent{Type: models.ProposalEventRejected}
+	if reason != nil {
+		event.Note = *reason
+	}
+
+	proposal.Status = models.ProposalRejected
+	proposal.RejectReason = reason
+	proposal.Record(date.Now(ctx), event)
+	if err := model.Save(ctx, &proposal); err != nil {
+		return err
+	}
+
+	return tellDeveloper(ctx, proposal, models.NotifyProposalRejected,
+		fmt.Sprintf("Your proposal on %q was turned down.", property.Title))
 }
 
 // WithdrawProposal takes back a proposal that is still open. The row is locked against an answer arriving at
@@ -112,7 +141,7 @@ func WithdrawProposal(ctx context.Context, proposalID int64) (models.Proposal, e
 		}
 
 		proposal.Status = models.ProposalWithdrawn
-		proposal.Record(models.ProposalEvent{Type: models.ProposalEventWithdrawn})
+		proposal.Record(date.Now(ctx), models.ProposalEvent{Type: models.ProposalEventWithdrawn})
 
 		return proposal, model.Save(ctx, &proposal)
 	})
@@ -156,5 +185,14 @@ func tellOwner(ctx context.Context, property models.Property, proposal models.Pr
 		Type:    kind,
 		Message: fmt.Sprintf(message, property.Title),
 		Link:    new(fmt.Sprintf("/owner/properties/%d/proposals/%d", property.ID, proposal.ID)),
+	})
+}
+
+func tellDeveloper(ctx context.Context, proposal models.Proposal, kind, message string) error {
+	return model.Create(ctx, &models.Notification{
+		UserID:  proposal.DeveloperID,
+		Type:    kind,
+		Message: message,
+		Link:    new(fmt.Sprintf("/dev/proposals/%d", proposal.ID)),
 	})
 }

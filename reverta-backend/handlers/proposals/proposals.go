@@ -62,12 +62,12 @@ func (f *ProposalForm) terms() models.ProposalTerms {
 	}
 }
 
-// RevisingForm goes with a ProposalForm when it revises a proposal: the version the developer was editing.
-type RevisingForm struct {
+// VersionForm says which version of a proposal someone was looking at when they acted on it.
+type VersionForm struct {
 	Version int64 `json:"version"`
 }
 
-func (f *RevisingForm) Rules() validation.Rules {
+func (f *VersionForm) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Version, rule.Required))
 }
 
@@ -204,12 +204,12 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	revising, err := r.Validate[RevisingForm]()
+	edited, err := r.Validate[VersionForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	proposal, err = actions.ReviseProposal(r, proposal, revising.Version, form.terms())
+	proposal, err = actions.ReviseProposal(r, proposal, edited.Version, form.terms())
 	if err != nil {
 		return web.Fail(Conflict(err))
 	}

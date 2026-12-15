@@ -1,6 +1,8 @@
 package factories
 
 import (
+	"time"
+
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 
@@ -30,7 +32,7 @@ var Proposal = factory.New(func(fake *factory.Faker) models.Proposal {
 	AfterMaking(func(proposal *models.Proposal) {
 		terms := proposal.ProposalTerms
 		proposal.Version = 1
-		proposal.Record(models.ProposalEvent{Type: models.ProposalEventSubmitted, Terms: &terms})
+		proposal.Record(time.Now(), models.ProposalEvent{Type: models.ProposalEventSubmitted, Terms: &terms})
 	})
 
 func ChangesRequested(_ *factory.Faker, proposal *models.Proposal) {

@@ -93,11 +93,11 @@ export type Proposal = ProposalTerms & {
 }
 
 export type ProposalEvent = {
-  type: 'submitted' | 'revised' | 'changes_requested' | 'withdrawn'
+  type: 'submitted' | 'revised' | 'changes_requested' | 'withdrawn' | 'accepted' | 'rejected'
   version: number
   /** Set when the developer sent a version. */
   terms?: ProposalTerms
-  /** Set when the owner asked for changes. */
+  /** Set when the owner asked for changes, or gave a reason for saying no. */
   note?: string
   at: string
 }

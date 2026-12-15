@@ -18,7 +18,7 @@ export function sentAt(proposal: Proposal) {
 
 // What the owner has said about the current version, oldest first.
 export function notesOnCurrent(proposal: Proposal) {
-  return proposal.history.filter((event) => event.note && event.version === proposal.version)
+  return proposal.history.filter((event) => event.type === 'changes_requested' && event.version === proposal.version)
 }
 
 // The lease starts when the building is finished, so the property comes back after both, counted from `from`.

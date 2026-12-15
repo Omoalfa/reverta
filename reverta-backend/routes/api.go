@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
+	"app/handlers/acceptances"
 	"app/handlers/apitokens"
 	"app/handlers/changerequests"
 	"app/handlers/me"
@@ -17,6 +18,7 @@ import (
 	"app/handlers/propertyproposals"
 	"app/handlers/proposals"
 	"app/handlers/registrations"
+	"app/handlers/rejections"
 	"app/handlers/tokens"
 	"app/handlers/withdrawals"
 )
@@ -50,5 +52,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Get("/proposals/{proposal}", proposals.Show)
 	portal.Put("/proposals/{proposal}", proposals.Update)
 	portal.Post("/proposals/{proposal}/change-requests", changerequests.Store)
+	portal.Post("/proposals/{proposal}/acceptance", acceptances.Store)
+	portal.Post("/proposals/{proposal}/rejection", rejections.Store)
 	portal.Post("/proposals/{proposal}/withdrawal", withdrawals.Store)
 }

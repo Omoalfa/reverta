@@ -49,6 +49,9 @@ const (
 	OtherDealFile    = "other"
 )
 
+// ActivityDealOpened is the first entry in every deal's activity.
+const ActivityDealOpened = "deal_opened"
+
 // ActivityLog records every action on a deal (DL-6). A nil actor means the system acted, such as a scheduled handover.
 type ActivityLog struct {
 	ID        int64                   `json:"id"`

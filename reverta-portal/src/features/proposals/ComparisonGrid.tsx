@@ -36,7 +36,7 @@ export function ComparisonGrid({ propertyId, proposals }: { propertyId: number; 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-body-sm text-ink-muted">
-        <p className="rv-figure">{plural(proposals.length, 'open proposal')}</p>
+        <p className="rv-figure">{proposals.some((p) => p.status === 'accepted') ? 'The proposal you accepted' : plural(proposals.length, 'open proposal')}</p>
         {comparing && (
           <p className="flex items-center gap-2">
             <BestDot />

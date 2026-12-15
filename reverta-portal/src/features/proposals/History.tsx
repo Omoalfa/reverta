@@ -1,4 +1,4 @@
-import { FilePen, MessageSquareText, Send, Undo2, type LucideIcon } from 'lucide-react'
+import { Check, FilePen, MessageSquareText, Send, Undo2, X, type LucideIcon } from 'lucide-react'
 
 import type { Proposal, ProposalEvent } from '../../api/types'
 import { formatDate } from '../../lib/format'
@@ -11,6 +11,8 @@ const icons: Record<ProposalEvent['type'], LucideIcon> = {
   revised: FilePen,
   changes_requested: MessageSquareText,
   withdrawn: Undo2,
+  accepted: Check,
+  rejected: X,
 }
 
 function describe({ type, version }: ProposalEvent, owner: string, developer: string) {
@@ -23,6 +25,10 @@ function describe({ type, version }: ProposalEvent, owner: string, developer: st
       return `${owner} asked for changes to version ${version}`
     case 'withdrawn':
       return `${developer} withdrew the proposal`
+    case 'accepted':
+      return `${owner} accepted version ${version}`
+    case 'rejected':
+      return `${owner} turned down version ${version}`
   }
 }
 

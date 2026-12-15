@@ -10,7 +10,8 @@ import (
 	"app/policies"
 )
 
-// Index gives the owner every open proposal on their property, to compare. They come oldest first, so each
+// Index gives the owner every open proposal on their property to compare, and the accepted one once there is a
+// deal. They come oldest first, so each
 // keeps its place as others arrive.
 func Index(r *web.Request) *web.Response {
 	property, err := model.FromRoute[models.Property](r, "property")
@@ -21,9 +22,9 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	open, err := model.Query[models.Proposal]().
+	found, err := model.Query[models.Proposal]().
 		WhereEq("property_id", property.ID).
-		WhereIn("status", models.OpenProposalStatuses).
+		WhereIn("status", append([]models.ProposalStatus{models.ProposalAccepted}, models.OpenProposalStatuses...)).
 		With("developer").
 		OrderBy("created_at").
 		OrderBy("id").
@@ -32,8 +33,8 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	views := make([]proposals.ProposalView, len(open))
-	for i, proposal := range open {
+	views := make([]proposals.ProposalView, len(found))
+	for i, proposal := range found {
 		views[i] = proposals.WithDeveloper(proposal)
 	}
 

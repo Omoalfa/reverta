@@ -11,6 +11,7 @@ export function ConfirmDialog({
   onConfirm,
   confirmLabel,
   cancelLabel,
+  tone = 'danger',
   busy,
   error,
   children,
@@ -21,6 +22,7 @@ export function ConfirmDialog({
   onConfirm: () => void
   confirmLabel: string
   cancelLabel: string
+  tone?: 'danger' | 'primary'
   busy: boolean
   error: Error | null
   children: ReactNode
@@ -33,7 +35,7 @@ export function ConfirmDialog({
         <button type="button" onClick={onClose} className="rv-btn h-11 justify-center">
           {cancelLabel}
         </button>
-        <button type="button" onClick={onConfirm} disabled={busy} className="rv-btn rv-btn-danger h-11 justify-center">
+        <button type="button" onClick={onConfirm} disabled={busy} className={`rv-btn h-11 justify-center ${tone === 'danger' ? 'rv-btn-danger' : 'rv-btn-primary'}`}>
           {confirmLabel}
         </button>
       </div>

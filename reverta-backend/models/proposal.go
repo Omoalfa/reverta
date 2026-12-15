@@ -50,10 +50,13 @@ const (
 	ProposalEventRevised          = "revised"
 	ProposalEventChangesRequested = "changes_requested"
 	ProposalEventWithdrawn        = "withdrawn"
+	ProposalEventAccepted         = "accepted"
+	ProposalEventRejected         = "rejected"
 )
 
 // ProposalEvent is one step in a proposal's history. Version is the version it created or was about. Terms are
-// set when the developer sent a version, and Note when the owner asked for changes.
+// set when the developer sent a version, and Note when the owner asked for changes
+// or gave a reason for saying no.
 type ProposalEvent struct {
 	Type    string         `json:"type"`
 	Version int64          `json:"version"`
@@ -84,9 +87,9 @@ func (p Proposal) IsOpen() bool {
 	return p.Status == ProposalPending || p.Status == ProposalChangesRequested
 }
 
-// Record adds a step to the history, dated now, about the current version.
-func (p *Proposal) Record(event ProposalEvent) {
+// Record adds a step to the history, about the current version.
+func (p *Proposal) Record(at time.Time, event ProposalEvent) {
 	event.Version = p.Version
-	event.At = time.Now().UTC()
+	event.At = at.UTC()
 	p.History.V = append(p.History.V, event)
 }

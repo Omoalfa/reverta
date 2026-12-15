@@ -44,7 +44,7 @@ export function ProposalDetail({
             </div>
             {subtitle}
           </div>
-          {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+          {actions && <div className="flex flex-wrap gap-3 max-sm:w-full">{actions}</div>}
         </div>
       </header>
 
