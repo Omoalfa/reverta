@@ -14,12 +14,16 @@ import (
 // Filters narrow a list of listings, for the portal and the admin alike. Bad values are dropped rather than
 // failing the request.
 type Filters struct {
-	Search        string                `json:"q"`
-	TitleStatus   models.TitleStatus    `json:"title_status"`
-	Status        models.PropertyStatus `json:"status"`
-	State         string                `json:"state"`
-	City          string                `json:"city"`
-	SiteCondition models.SiteCondition  `json:"site_condition"`
+	Search          string                 `json:"q"`
+	TitleStatus     models.TitleStatus     `json:"title_status"`
+	Status          models.PropertyStatus  `json:"status"`
+	State           string                 `json:"state"`
+	City            string                 `json:"city"`
+	SiteCondition   models.SiteCondition   `json:"site_condition"`
+	DevelopmentType models.DevelopmentType `json:"development_type"`
+	IntendedUse     models.IntendedUse     `json:"intended_use"`
+	MinSqm          int64                  `json:"min_sqm"`
+	MaxSqm          int64                  `json:"max_sqm"`
 }
 
 func (f *Filters) Rules() validation.Rules {
@@ -30,6 +34,10 @@ func (f *Filters) Rules() validation.Rules {
 		rule.Field(&f.State, rule.In(models.NigerianStates...)),
 		rule.Field(&f.City, rule.Max(100)),
 		rule.Field(&f.SiteCondition, rule.In(models.BareLand, models.ExistingBuilding)),
+		rule.Field(&f.DevelopmentType, rule.In(models.NewBuild, models.Renovation, models.Rebuild)),
+		rule.Field(&f.IntendedUse, rule.In(models.Residential, models.Commercial, models.MixedUse, models.Industrial)),
+		rule.Field(&f.MinSqm, rule.Min(1)),
+		rule.Field(&f.MaxSqm, rule.Min(1)),
 	)
 }
 
@@ -63,7 +71,11 @@ func Listings(user *models.User, filters Filters) (builder, error) {
 		When(filters.Status != "", func(q builder) builder { return q.WhereEq("status", filters.Status) }).
 		When(filters.State != "", func(q builder) builder { return q.WhereEq("state", filters.State) }).
 		When(filters.City != "", func(q builder) builder { return q.WhereLike("city", filters.City, false) }).
-		When(filters.SiteCondition != "", func(q builder) builder { return q.WhereEq("site_condition", filters.SiteCondition) })
+		When(filters.SiteCondition != "", func(q builder) builder { return q.WhereEq("site_condition", filters.SiteCondition) }).
+		When(filters.DevelopmentType != "", func(q builder) builder { return q.WhereEq("development_type", filters.DevelopmentType) }).
+		When(filters.IntendedUse != "", func(q builder) builder { return q.WhereEq("intended_use", filters.IntendedUse) }).
+		When(filters.MinSqm > 0, func(q builder) builder { return q.WhereGe("plot_size_sqm", filters.MinSqm) }).
+		When(filters.MaxSqm > 0, func(q builder) builder { return q.WhereLe("plot_size_sqm", filters.MaxSqm) })
 
 	// The review queue is worked oldest first; everything else reads newest first.
 	if filters.TitleStatus == models.TitlePending {

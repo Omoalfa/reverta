@@ -197,3 +197,45 @@ func TestDevelopersCannotFilterTheirWayToUnverifiedListings(t *testing.T) {
 		AssertOK().
 		AssertJSONPath("total", float64(0))
 }
+
+func TestListingsFilterByUseDevelopmentAndSize(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	listed := func(use models.IntendedUse, sqm int64, states ...func(*models.Property)) int64 {
+		property := client.Create(factories.Property.State(factories.TitleVerified), func(p *models.Property) {
+			p.IntendedUse, p.PlotSizeSqm = use, sqm
+			for _, state := range states {
+				state(p)
+			}
+		})
+		return property.ID
+	}
+	small := listed(models.Residential, 500)
+	medium := listed(models.Commercial, 1000)
+	large := listed(models.Residential, 2000, func(p *models.Property) {
+		p.SiteCondition, p.DevelopmentType = models.ExistingBuilding, models.Renovation
+		p.ExistingStructure = new("A two-storey block")
+	})
+
+	for query, want := range map[string][]int64{
+		"intended_use=commercial":              {medium},
+		"development_type=renovation":          {large},
+		"min_sqm=1000":                         {medium, large},
+		"max_sqm=1000":                         {small, medium},
+		"min_sqm=600&max_sqm=1500":             {medium},
+		"intended_use=residential&max_sqm=600": {small},
+		"min_sqm=1500&max_sqm=600":             {},
+		// Bad and blank values are ignored.
+		"intended_use=castle&min_sqm=big": {small, medium, large},
+		"min_sqm=&max_sqm=-5":             {small, medium, large},
+	} {
+		t.Run(query, func(t *testing.T) {
+			res := client.ActingAs(&developer).GetJSON("/api/v1/properties?"+query).
+				AssertOK().
+				AssertJSONPath("total", float64(len(want)))
+			for _, id := range want {
+				res.AssertSee(fmt.Sprintf(`"id":%d,`, id))
+			}
+		})
+	}
+}

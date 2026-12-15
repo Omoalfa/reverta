@@ -13,6 +13,10 @@ interface Filters {
     state: string;
     city: string;
     site_condition: string;
+    development_type: string;
+    intended_use: string;
+    min_sqm: number;
+    max_sqm: number;
 }
 
 interface Props {
@@ -22,15 +26,18 @@ interface Props {
     awaiting_review: number;
 }
 
-const selects: { name: keyof Filters; label: string; options: string[] }[] = [
+const selects: { name: Exclude<keyof Filters, 'min_sqm' | 'max_sqm'>; label: string; options: string[] }[] = [
     { name: 'title_status', label: 'Title', options: ['pending', 'verified', 'rejected'] },
     { name: 'status', label: 'Listing', options: ['listed', 'in_deal', 'developed', 'handed_back'] },
     { name: 'site_condition', label: 'On the site', options: ['bare_land', 'existing_building'] },
+    { name: 'development_type', label: 'Wanted', options: ['new_build', 'renovation', 'rebuild'] },
+    { name: 'intended_use', label: 'Use', options: ['residential', 'commercial', 'mixed_use', 'industrial'] },
 ];
 
 export default function Index({ properties, filters, states, awaiting_review }: Props) {
     const reviewing = filters.title_status === 'pending';
-    const filtered = Object.values(filters).some(Boolean);
+    const active = Object.values(filters).filter(Boolean).length;
+    const filtered = active > 0;
 
     return (
         <>
@@ -48,11 +55,7 @@ export default function Index({ properties, filters, states, awaiting_review }: 
                     </Link>
                     <Link
                         href="/admin/properties?title_status=pending"
-                        aria-current={
-                            reviewing && !filters.q && !filters.status && !filters.state && !filters.site_condition
-                                ? 'page'
-                                : undefined
-                        }
+                        aria-current={reviewing && active === 1 ? 'page' : undefined}
                         className="rv-btn aria-[current=page]:border-primary aria-[current=page]:text-primary"
                     >
                         Awaiting review
@@ -61,8 +64,12 @@ export default function Index({ properties, filters, states, awaiting_review }: 
                 </nav>
             </div>
 
-            <Form action="/admin/properties" method="get" className="rv-card flex flex-wrap items-end gap-3">
-                <div className="flex min-w-48 flex-1 flex-col gap-1">
+            <Form
+                action="/admin/properties"
+                method="get"
+                className="rv-card grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap"
+            >
+                <div className="col-span-2 flex min-w-48 flex-1 flex-col gap-1">
                     <label htmlFor="q" className="text-sm font-medium">
                         Search
                     </label>
@@ -92,7 +99,7 @@ export default function Index({ properties, filters, states, awaiting_review }: 
                     options={states.map((state) => [state, state])}
                 />
 
-                <div className="flex flex-col gap-1">
+                <div className="col-span-2 flex min-w-0 flex-col gap-1 md:w-36">
                     <label htmlFor="city" className="text-sm font-medium">
                         City
                     </label>
@@ -100,11 +107,29 @@ export default function Index({ properties, filters, states, awaiting_review }: 
                         id="city"
                         name="city"
                         defaultValue={filters.city}
-                        className="h-10 w-36 rounded-sm border border-line bg-surface px-3"
+                        className="h-10 w-full rounded-sm border border-line bg-surface px-3"
                     />
                 </div>
 
-                <div className="flex gap-2">
+                <fieldset className="col-span-2 min-w-0">
+                    <legend className="mb-1 text-sm font-medium">Plot size (m²)</legend>
+                    <div className="flex gap-2">
+                        {(['min_sqm', 'max_sqm'] as const).map((name) => (
+                            <input
+                                key={name}
+                                name={name}
+                                type="number"
+                                min={1}
+                                defaultValue={filters[name] || ''}
+                                placeholder={name === 'min_sqm' ? 'Min' : 'Max'}
+                                aria-label={name === 'min_sqm' ? 'Smallest plot size' : 'Largest plot size'}
+                                className="h-10 w-full min-w-0 rounded-sm md:w-24 border border-line bg-surface px-3"
+                            />
+                        ))}
+                    </div>
+                </fieldset>
+
+                <div className="col-span-2 flex gap-2">
                     <button type="submit" className="rv-btn rv-btn-primary">
                         Filter
                     </button>
@@ -184,7 +209,7 @@ function FilterSelect({
     options: [string, string][];
 }) {
     return (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={name} className="text-sm font-medium">
                 {text}
             </label>
