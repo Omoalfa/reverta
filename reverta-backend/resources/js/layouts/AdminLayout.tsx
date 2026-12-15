@@ -1,7 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import logo from '../assets/reverta-logo.svg';
+import { Logo } from '../components/Logo';
 import type { SharedProps } from '../types';
 
 // Sections land here as they're built; the rest show the admin what's coming.
@@ -23,7 +23,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <div className="flex min-h-screen flex-col bg-bg text-ink md:flex-row">
             <aside className="flex shrink-0 flex-col gap-6 border-line bg-surface p-4 md:w-60 md:border-r md:p-6">
                 <div className="flex flex-col gap-1">
-                    <img src={logo} alt="Reverta" className="w-28" />
+                    <Logo className="w-28" />
                     <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Admin</span>
                 </div>
 

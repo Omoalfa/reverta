@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 
-import logo from '../assets/reverta-logo.svg';
+import { Logo } from '../components/Logo';
 
 interface Props {
     portalUrl: string;
@@ -28,7 +28,7 @@ export default function Landing({ portalUrl }: Props) {
 
             <div className="mx-auto flex min-h-screen max-w-[1200px] flex-col gap-16 px-6 py-6 text-ink">
                 <header className="flex items-center justify-between">
-                    <img src={logo} alt="Reverta" className="w-28" />
+                    <Logo className="w-28" />
                     <nav className="flex items-center gap-2">
                         <a href={`${portalUrl}/login`} className="rv-btn rv-btn-ghost">
                             Log in

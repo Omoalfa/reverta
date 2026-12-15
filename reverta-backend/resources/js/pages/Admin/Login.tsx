@@ -1,6 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 
-import logo from '../../assets/reverta-logo.svg';
+import { Logo } from '../../components/Logo';
 
 export default function Login() {
     return (
@@ -10,7 +10,7 @@ export default function Login() {
             <main className="flex min-h-screen items-center justify-center bg-bg px-6 py-12 text-ink">
                 <div className="flex w-full max-w-sm flex-col gap-6">
                     <div className="flex flex-col gap-1">
-                        <img src={logo} alt="Reverta" className="w-32" />
+                        <Logo className="w-32" />
                         <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Admin</span>
                     </div>
 
