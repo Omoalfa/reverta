@@ -33,6 +33,44 @@ func CreateProposal(property *models.Property) auth.Ability[models.User] {
 	}
 }
 
+// ViewProposal is for the two sides of a proposal. It needs the property loaded.
+func ViewProposal(proposal *models.Proposal) auth.Ability[models.User] {
+	return func(_ context.Context, user *models.User) error {
+		if user.ID != proposal.DeveloperID && !ownsProperty(user, proposal.Property) {
+			return auth.DenyAsNotFound()
+		}
+
+		return nil
+	}
+}
+
+func ReviseProposal(proposal *models.Proposal) auth.Ability[models.User] {
+	return func(ctx context.Context, user *models.User) error {
+		if err := ViewProposal(proposal)(ctx, user); err != nil {
+			return err
+		}
+		if user.ID != proposal.DeveloperID {
+			return auth.Deny("Only the developer can revise their proposal.")
+		}
+
+		return nil
+	}
+}
+
+// AnswerProposal lets the property's owner respond to a proposal.
+func AnswerProposal(proposal *models.Proposal) auth.Ability[models.User] {
+	return func(ctx context.Context, user *models.User) error {
+		if err := ViewProposal(proposal)(ctx, user); err != nil {
+			return err
+		}
+		if !ownsProperty(user, proposal.Property) {
+			return auth.Deny("Only the property's owner can answer a proposal.")
+		}
+
+		return nil
+	}
+}
+
 func WithdrawProposal(proposal *models.Proposal) auth.Ability[models.User] {
 	return func(_ context.Context, user *models.User) error {
 		if user.ID != proposal.DeveloperID {

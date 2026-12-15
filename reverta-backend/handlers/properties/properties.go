@@ -129,14 +129,19 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	waiting, err := model.Query[models.Proposal]().
+	// Developers see how many they're up against, and owners how many wait for their answer.
+	counted := models.OpenProposalStatuses
+	if models.CurrentUser(r).ID == property.OwnerID {
+		counted = []models.ProposalStatus{models.ProposalPending}
+	}
+	count, err := model.Query[models.Proposal]().
 		WhereEq("property_id", property.ID).
-		WhereEq("status", models.ProposalPending).
+		WhereIn("status", counted).
 		Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	property.ProposalsCount = &waiting
+	property.ProposalsCount = &count
 
 	view, err := Present(r, property)
 	if err != nil {
@@ -146,12 +151,12 @@ func Show(r *web.Request) *web.Response {
 		mine, err := model.Query[models.Proposal]().
 			WhereEq("property_id", property.ID).
 			WhereEq("developer_id", user.ID).
-			WhereEq("status", models.ProposalPending).
+			WhereIn("status", models.OpenProposalStatuses).
 			Get(r)
 		if err != nil {
 			return web.Fail(err)
 		}
-		// The database allows one pending proposal per developer, so this is none or one.
+		// The database allows one open proposal per developer, so this is none or one.
 		if len(mine) > 0 {
 			view.MyProposal = &mine[0]
 		}

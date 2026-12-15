@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/routing"
 
 	"app/handlers/apitokens"
+	"app/handlers/changerequests"
 	"app/handlers/me"
 	"app/handlers/notificationcounts"
 	"app/handlers/notifications"
@@ -44,5 +45,8 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	portal.Get("/proposals", proposals.Index)
 	portal.Post("/properties/{property}/proposals", proposals.Store)
+	portal.Get("/proposals/{proposal}", proposals.Show)
+	portal.Put("/proposals/{proposal}", proposals.Update)
+	portal.Post("/proposals/{proposal}/change-requests", changerequests.Store)
 	portal.Post("/proposals/{proposal}/withdrawal", withdrawals.Store)
 }

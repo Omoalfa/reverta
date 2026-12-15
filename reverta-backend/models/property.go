@@ -86,7 +86,7 @@ type Property struct {
 
 	Owner     *User      `json:"owner,omitzero" model:"belongs_to"`
 	Proposals []Proposal `json:"proposals,omitzero" model:"has_many"`
-	// ProposalsCount is how many proposals are pending. Set on the owner's list and on a single listing.
+	// ProposalsCount is how many proposals wait for the owner, or to a developer, how many are open. Set on the owner's list and on a single listing.
 	ProposalsCount *int `json:"proposals_count,omitzero" model:"count"`
 }
 

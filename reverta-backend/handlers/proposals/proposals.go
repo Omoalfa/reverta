@@ -45,6 +45,32 @@ func (f *ProposalForm) Rules() validation.Rules {
 	)
 }
 
+func (f *ProposalForm) terms() models.ProposalTerms {
+	units := make([]models.UnitGroup, len(f.Units))
+	for i, group := range f.Units {
+		units[i] = models.UnitGroup(group)
+	}
+
+	return models.ProposalTerms{
+		LeaseYears:         f.LeaseYears,
+		DevelopmentPlan:    f.DevelopmentPlan,
+		Units:              db.NewJSON(units),
+		Floors:             f.Floors,
+		ConstructionMonths: f.ConstructionMonths,
+		UpfrontPaymentKobo: *f.UpfrontPaymentKobo,
+		OwnerShareBps:      *f.OwnerShareBps,
+	}
+}
+
+// RevisingForm goes with a ProposalForm when it revises a proposal: the version the developer was editing.
+type RevisingForm struct {
+	Version int64 `json:"version"`
+}
+
+func (f *RevisingForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Version, rule.Required))
+}
+
 type UnitGroup struct {
 	Type  string `json:"type"`
 	Count int64  `json:"count"`
@@ -72,7 +98,7 @@ func eachTypeOnce(_ context.Context, field validation.Field) error {
 	return nil
 }
 
-// ProposalView is a proposal with its property as the developer may see it.
+// ProposalView is a proposal with its property as the person asking may see it.
 type ProposalView struct {
 	models.Proposal
 	Property *properties.PropertyView `json:"property,omitempty"`
@@ -96,11 +122,11 @@ func Index(r *web.Request) *web.Response {
 
 	var presentErr error
 	views := page.Map(func(proposal models.Proposal) ProposalView {
-		property, err := properties.Present(r, *proposal.Property)
+		view, err := present(r, proposal)
 		if err != nil {
 			presentErr = err
 		}
-		return ProposalView{Proposal: proposal, Property: &property}
+		return view
 	})
 	if presentErr != nil {
 		return web.Fail(presentErr)
@@ -123,30 +149,88 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	units := make([]models.UnitGroup, len(form.Units))
-	for i, group := range form.Units {
-		units[i] = models.UnitGroup(group)
-	}
-
-	proposal, err := actions.SubmitProposal(r, models.Proposal{
-		PropertyID:         property.ID,
-		DeveloperID:        models.CurrentUser(r).ID,
-		LeaseYears:         form.LeaseYears,
-		DevelopmentPlan:    form.DevelopmentPlan,
-		Units:              db.NewJSON(units),
-		Floors:             form.Floors,
-		ConstructionMonths: form.ConstructionMonths,
-		UpfrontPaymentKobo: *form.UpfrontPaymentKobo,
-		OwnerShareBps:      *form.OwnerShareBps,
-	})
-	switch {
-	case errors.Is(err, actions.ErrListingClosed):
-		return web.Fail(web.Errorf(http.StatusConflict, "This property is no longer open to proposals."))
-	case errors.Is(err, actions.ErrAlreadyProposed):
-		return web.Fail(web.Errorf(http.StatusConflict, "You already have a proposal waiting on this property. Withdraw it to send a new one."))
-	case err != nil:
-		return web.Fail(err)
+	proposal, err := actions.SubmitProposal(r, property.ID, models.CurrentUser(r).ID, form.terms())
+	if err != nil {
+		return web.Fail(Conflict(err))
 	}
 
 	return web.JSON(proposal).WithStatus(http.StatusCreated)
+}
+
+// Show gives a proposal and its history to the developer who made it and the owner it was made to.
+func Show(r *web.Request) *web.Response {
+	proposal, err := FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ViewProposal(&proposal)); err != nil {
+		return web.Fail(err)
+	}
+
+	view, err := present(r, proposal)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(view)
+}
+
+// Update sends the owner a new version of an open proposal.
+func Update(r *web.Request) *web.Response {
+	proposal, err := FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ReviseProposal(&proposal)); err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[ProposalForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	revising, err := r.Validate[RevisingForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	proposal, err = actions.ReviseProposal(r, proposal, revising.Version, form.terms())
+	if err != nil {
+		return web.Fail(Conflict(err))
+	}
+
+	return web.JSON(proposal)
+}
+
+// FromRoute finds the proposal in the URL with its property, which policies need to know the owner.
+func FromRoute(r *web.Request) (models.Proposal, error) {
+	proposal, err := model.FromRoute[models.Proposal](r, "proposal")
+	if err != nil {
+		return proposal, err
+	}
+
+	return model.Query[models.Proposal]().With("property").Find(r, proposal.ID)
+}
+
+// Conflict turns an action's refusal into a 409 that says what to do. Other errors pass through.
+func Conflict(err error) error {
+	for refusal, message := range map[error]string{
+		actions.ErrListingClosed:   "This property is no longer open to proposals.",
+		actions.ErrAlreadyProposed: "You already have an open proposal on this property. Revise that one instead.",
+		actions.ErrProposalClosed:  "This proposal is no longer open.",
+		actions.ErrProposalMovedOn: "This proposal has changed since you opened it. Review the latest version first.",
+		actions.ErrSameTerms:       "Change at least one term before sending a new version.",
+	} {
+		if errors.Is(err, refusal) {
+			return web.Errorf(http.StatusConflict, "%s", message)
+		}
+	}
+
+	return err
+}
+
+func present(r *web.Request, proposal models.Proposal) (ProposalView, error) {
+	property, err := properties.Present(r, *proposal.Property)
+
+	return ProposalView{Proposal: proposal, Property: &property}, err
 }

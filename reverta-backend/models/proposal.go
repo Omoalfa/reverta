@@ -1,6 +1,7 @@
 package models
 
 import (
+	"reflect"
 	"time"
 
 	"go.laravel.com/db"
@@ -8,12 +9,17 @@ import (
 
 type ProposalStatus string
 
+// A pending proposal waits for the owner; one with changes requested waits for the developer.
 const (
-	ProposalPending   ProposalStatus = "pending"
-	ProposalAccepted  ProposalStatus = "accepted"
-	ProposalRejected  ProposalStatus = "rejected"
-	ProposalWithdrawn ProposalStatus = "withdrawn"
+	ProposalPending          ProposalStatus = "pending"
+	ProposalChangesRequested ProposalStatus = "changes_requested"
+	ProposalAccepted         ProposalStatus = "accepted"
+	ProposalRejected         ProposalStatus = "rejected"
+	ProposalWithdrawn        ProposalStatus = "withdrawn"
 )
+
+// OpenProposalStatuses are those where the two sides are still talking.
+var OpenProposalStatuses = []ProposalStatus{ProposalPending, ProposalChangesRequested}
 
 // UnitGroup is one kind of unit in a planned building and how many of them: 8 × "2-bed flat".
 type UnitGroup struct {
@@ -21,28 +27,66 @@ type UnitGroup struct {
 	Count int64  `json:"count"`
 }
 
-// Money is held in kobo and the owner's rent share in basis points (3000 = 30%), so no amount is ever a float...
-type Proposal struct {
-	ID              int64                `json:"id"`
-	PropertyID      int64                `json:"property_id"`
-	DeveloperID     int64                `json:"developer_id"`
+// ProposalTerms are what a developer offers. Money is held in kobo and the owner's rent share in basis points
+// (3000 = 30%), so no amount is ever a float.
+type ProposalTerms struct {
 	LeaseYears      int64                `json:"lease_years"`
 	DevelopmentPlan string               `json:"development_plan"`
 	Units           db.JSON[[]UnitGroup] `json:"units"`
 	// Floors counts every level including the ground: 1 is a bungalow, 2 or more a storey building.
-	Floors             int64          `json:"floors"`
-	ConstructionMonths int64          `json:"construction_months"`
-	UpfrontPaymentKobo int64          `json:"upfront_payment_kobo"`
-	OwnerShareBps      int64          `json:"owner_share_bps"`
-	Status             ProposalStatus `json:"status" db:",default"`
-	RejectReason       *string        `json:"reject_reason"`
-	CreatedAt          time.Time      `json:"created_at"`
-	UpdatedAt          time.Time      `json:"updated_at"`
+	Floors             int64 `json:"floors"`
+	ConstructionMonths int64 `json:"construction_months"`
+	UpfrontPaymentKobo int64 `json:"upfront_payment_kobo"`
+	OwnerShareBps      int64 `json:"owner_share_bps"`
+}
+
+func (t ProposalTerms) Equal(other ProposalTerms) bool {
+	return reflect.DeepEqual(t, other)
+}
+
+// Kinds of ProposalEvent.
+const (
+	ProposalEventSubmitted        = "submitted"
+	ProposalEventRevised          = "revised"
+	ProposalEventChangesRequested = "changes_requested"
+	ProposalEventWithdrawn        = "withdrawn"
+)
+
+// ProposalEvent is one step in a proposal's history. Version is the version it created or was about. Terms are
+// set when the developer sent a version, and Note when the owner asked for changes.
+type ProposalEvent struct {
+	Type    string         `json:"type"`
+	Version int64          `json:"version"`
+	Terms   *ProposalTerms `json:"terms,omitempty"`
+	Note    string         `json:"note,omitempty"`
+	At      time.Time      `json:"at"`
+}
+
+// Proposal holds the latest terms; History has every version before them.
+type Proposal struct {
+	ID          int64 `json:"id"`
+	PropertyID  int64 `json:"property_id"`
+	DeveloperID int64 `json:"developer_id"`
+	ProposalTerms
+	Version      int64                    `json:"version" db:",default"`
+	History      db.JSON[[]ProposalEvent] `json:"history"`
+	Status       ProposalStatus           `json:"status" db:",default"`
+	RejectReason *string                  `json:"reject_reason"`
+	CreatedAt    time.Time                `json:"created_at"`
+	UpdatedAt    time.Time                `json:"updated_at"`
 
 	Property  *Property `json:"property,omitzero" model:"belongs_to"`
 	Developer *User     `json:"developer,omitzero" model:"belongs_to"`
 }
 
-func (p Proposal) IsPending() bool {
-	return p.Status == ProposalPending
+// IsOpen reports whether the owner and developer are still talking.
+func (p Proposal) IsOpen() bool {
+	return p.Status == ProposalPending || p.Status == ProposalChangesRequested
+}
+
+// Record adds a step to the history, dated now, about the current version.
+func (p *Proposal) Record(event ProposalEvent) {
+	event.Version = p.Version
+	event.At = time.Now().UTC()
+	p.History.V = append(p.History.V, event)
 }

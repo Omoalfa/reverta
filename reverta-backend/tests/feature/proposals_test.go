@@ -5,6 +5,10 @@ import (
 	"maps"
 	"testing"
 
+	"go.laravel.com/factory"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -199,4 +203,143 @@ func TestUnitsAreCheckedOneByOne(t *testing.T) {
 				AssertInvalid(tt.field)
 		})
 	}
+}
+
+func TestAProposalIsNegotiatedInPlace(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.For("owner", owner).State(factories.TitleVerified))
+
+	client.ActingAs(&developer).PostJSON(fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID), offer(nil)).
+		AssertCreated().
+		AssertJSONPath("version", float64(1)).
+		AssertJSONPath("history.0.type", "submitted")
+	proposal := onlyProposal(t, client)
+	path := fmt.Sprintf("/api/v1/proposals/%d", proposal.ID)
+
+	client.ActingAs(&owner).PostJSON(path+"/change-requests", map[string]any{"version": 1, "note": "Make it 20 years and I'm in."}).
+		AssertOK().
+		AssertJSONPath("status", "changes_requested").
+		AssertJSONPath("version", float64(1))
+	client.AssertDatabaseHas("notifications", map[string]any{
+		"user_id": developer.ID,
+		"type":    models.NotifyProposalChangesRequested,
+		"link":    fmt.Sprintf("/dev/proposals/%d", proposal.ID),
+	})
+
+	client.ActingAs(&developer).PutJSON(path, offer(map[string]any{"version": 1, "lease_years": 20})).
+		AssertOK().
+		AssertJSONPath("status", "pending").
+		AssertJSONPath("version", float64(2)).
+		AssertJSONPath("lease_years", float64(20))
+	client.AssertDatabaseHas("notifications", map[string]any{"user_id": owner.ID, "type": models.NotifyProposalRevised})
+
+	for _, user := range []models.User{owner, developer} {
+		client.ActingAs(&user).GetJSON(path).
+			AssertOK().
+			AssertJSONPath("property.title", property.Title).
+			AssertJSONPath("history.0.terms.lease_years", float64(25)).
+			AssertJSONPath("history.1.note", "Make it 20 years and I'm in.").
+			AssertJSONPath("history.2.type", "revised").
+			AssertJSONPath("history.2.version", float64(2)).
+			AssertJSONPath("history.2.terms.lease_years", float64(20)).
+			AssertJSONPath("history.2.terms.units.0.type", "2-bed flat")
+	}
+	client.AssertDatabaseCount("proposals", 1)
+}
+
+func onlyProposal(t *testing.T, client *laraveltest.Client) models.Proposal {
+	t.Helper()
+	proposal, err := model.Query[models.Proposal]().First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return proposal
+}
+
+func ownerOf(t *testing.T, client *laraveltest.Client, proposal models.Proposal) *models.User {
+	t.Helper()
+	owner, err := model.Query[models.User]().Find(client.Context(), proposal.Property.OwnerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return &owner
+}
+
+func TestNeitherSideActsOnAnOldVersion(t *testing.T) {
+	client := tests.New(t)
+	proposal := client.Create(factories.Proposal)
+	path := fmt.Sprintf("/api/v1/proposals/%d", proposal.ID)
+
+	client.ActingAs(proposal.Developer).PutJSON(path, offer(map[string]any{"version": 1})).AssertOK()
+
+	client.ActingAs(proposal.Developer).PutJSON(path, offer(map[string]any{"version": 1, "lease_years": 9})).AssertStatus(409)
+	owner := ownerOf(t, client, proposal)
+	client.ActingAs(owner).PostJSON(path+"/change-requests", map[string]any{"version": 1, "note": "Shorter, please."}).AssertStatus(409)
+	client.AssertDatabaseHas("proposals", map[string]any{"id": proposal.ID, "version": 2, "lease_years": 25, "status": "pending"})
+}
+
+func TestARevisionMustChangeSomething(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+
+	client.ActingAs(&developer).PostJSON(fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID), offer(nil)).AssertCreated()
+	proposal := onlyProposal(t, client)
+	path := fmt.Sprintf("/api/v1/proposals/%d", proposal.ID)
+
+	client.ActingAs(&developer).PutJSON(path, offer(map[string]any{"version": 1})).AssertStatus(409)
+	client.ActingAs(&developer).PutJSON(path, offer(nil)).AssertInvalid("version")
+	client.ActingAs(&developer).PutJSON(path, offer(map[string]any{"version": 1, "floors": 0})).AssertInvalid("floors")
+	client.AssertDatabaseHas("proposals", map[string]any{"id": proposal.ID, "version": 1})
+}
+
+func TestAProposalWithChangesRequestedIsStillOpen(t *testing.T) {
+	client := tests.New(t)
+	proposal := client.Create(factories.Proposal.State(factories.ChangesRequested))
+	listing := fmt.Sprintf("/api/v1/properties/%d", proposal.PropertyID)
+
+	client.ActingAs(proposal.Developer).PostJSON(listing+"/proposals", offer(nil)).AssertStatus(409)
+	client.ActingAs(proposal.Developer).GetJSON(listing).
+		AssertJSONPath("my_proposal.status", "changes_requested").
+		AssertJSONPath("proposals_count", float64(1))
+	owner := ownerOf(t, client, proposal)
+	client.ActingAs(owner).GetJSON(listing).AssertJSONPath("proposals_count", float64(0))
+
+	client.ActingAs(proposal.Developer).PostJSON(fmt.Sprintf("/api/v1/proposals/%d/withdrawal", proposal.ID), nil).
+		AssertOK().
+		AssertJSONPath("history.1.type", "withdrawn")
+}
+
+func TestClosedProposalsStayAsTheyAre(t *testing.T) {
+	client := tests.New(t)
+	for _, state := range []func(*factory.Faker, *models.Proposal){factories.Accepted, factories.Rejected, factories.Withdrawn} {
+		proposal := client.Create(factories.Proposal.State(state))
+		path := fmt.Sprintf("/api/v1/proposals/%d", proposal.ID)
+		owner := ownerOf(t, client, proposal)
+
+		client.ActingAs(proposal.Developer).PutJSON(path, offer(map[string]any{"version": 1})).AssertStatus(409)
+		client.ActingAs(owner).PostJSON(path+"/change-requests", map[string]any{"version": 1, "note": "One more thing."}).AssertStatus(409)
+		client.AssertDatabaseHas("proposals", map[string]any{"id": proposal.ID, "version": 1, "status": proposal.Status})
+	}
+}
+
+func TestEachSideHasItsOwnPartInANegotiation(t *testing.T) {
+	client := tests.New(t)
+	proposal := client.Create(factories.Proposal)
+	owner := ownerOf(t, client, proposal)
+	rival := client.Create(factories.User.State(factories.AsDeveloper))
+	path := fmt.Sprintf("/api/v1/proposals/%d", proposal.ID)
+	note := map[string]any{"version": 1, "note": "Shorter, please."}
+
+	client.ActingAs(owner).PutJSON(path, offer(map[string]any{"version": 1})).AssertForbidden()
+	client.ActingAs(proposal.Developer).PostJSON(path+"/change-requests", note).AssertForbidden()
+	client.ActingAs(owner).PostJSON(path+"/change-requests", map[string]any{"version": 1, "note": ""}).AssertInvalid("note")
+
+	client.ActingAs(&rival).GetJSON(path).AssertNotFound()
+	client.ActingAs(&rival).PutJSON(path, offer(map[string]any{"version": 1})).AssertNotFound()
+	client.ActingAs(&rival).PostJSON(path+"/change-requests", note).AssertNotFound()
 }

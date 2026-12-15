@@ -26,7 +26,7 @@ func TestProposalLoadsWithPropertyAndDeveloper(t *testing.T) {
 	if loaded.Property.TitleStatus != models.TitleVerified {
 		t.Errorf("property title = %s, want verified", loaded.Property.TitleStatus)
 	}
-	if !loaded.IsPending() {
+	if loaded.Status != models.ProposalPending {
 		t.Errorf("new proposal status = %s, want pending", loaded.Status)
 	}
 }
