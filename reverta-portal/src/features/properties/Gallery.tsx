@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 
-import type { FileLink } from '../../../api/types'
-import { useDialog } from '../../../lib/useDialog'
+import type { FileLink } from '../../api/types'
+import { useDialog } from '../../lib/useDialog'
 
 const round =
   'flex size-11 items-center justify-center rounded-pill bg-surface/90 text-ink shadow-overlay hover:text-primary'

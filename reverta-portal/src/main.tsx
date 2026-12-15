@@ -13,6 +13,7 @@ import { BrowsePage } from './features/properties/browse/BrowsePage'
 import { ListingPage } from './features/properties/browse/ListingPage'
 import { EditPropertyPage, NewPropertyPage } from './features/properties/form/PropertyFormPage'
 import { MyPropertiesPage } from './features/properties/MyPropertiesPage'
+import { OwnerPropertyPage } from './features/properties/OwnerPropertyPage'
 import { PortalShell } from './layouts/PortalShell'
 
 // Retry a dropped connection or a server fault, but not an answer: a 404 stays a 404.
@@ -52,8 +53,7 @@ const router = createBrowserRouter([
                 // A listing saved moments ago is still being listed: its photos and documents come next.
                 handle: { title: (location: Location) => (location.state?.created ? 'List a property' : 'Edit listing') },
               },
-              // Until the listing page exists, a notification's link opens the listing's form.
-              { path: 'properties/:id', element: <Navigate to="edit" replace /> },
+              { path: 'properties/:id', element: <OwnerPropertyPage />, handle: { title: 'Property' } },
             ],
           },
           {

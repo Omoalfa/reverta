@@ -1,10 +1,11 @@
-import { CircleAlert, ExternalLink, FileText, LoaderCircle, Lock, Trash2, TriangleAlert, Upload } from 'lucide-react'
+import { CircleAlert, LoaderCircle, Lock, Trash2, TriangleAlert, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { firstError } from '../../../api/client'
 import type { FileLink, Property } from '../../../api/types'
-import { formatBytes, formatDate, label } from '../../../lib/format'
+import { label } from '../../../lib/format'
 import { useRemoveFile, useUploadFile } from '../api'
+import { DocumentRow } from '../DocumentRow'
 
 const maxBytes = 20 * 1024 * 1024
 const accepted = ['application/pdf', 'image/jpeg', 'image/png']
@@ -131,30 +132,7 @@ function DocumentKind({ property, type, hint, documents }: { property: Property;
           {documents.map((document) => {
             const removing = removeDocument.isPending && removeDocument.variables === document.key
             return (
-              <li key={document.key} className={`flex items-center gap-3 rounded-sm border border-line bg-bg p-3 ${removing ? 'opacity-50' : ''}`}>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-primary">
-                  <FileText size={20} strokeWidth={1.5} aria-hidden="true" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-label" title={document.original_name}>
-                    {document.original_name}
-                  </span>
-                  <span className="text-caption text-ink-muted rv-figure">
-                    {document.mime === 'application/pdf' ? 'PDF' : 'Image'} · {formatBytes(document.size)} ·{' '}
-                    <span className="hidden sm:inline">Uploaded </span>
-                    {formatDate(document.uploaded_at)}
-                  </span>
-                </span>
-                <a
-                  href={document.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rv-btn rv-btn-ghost shrink-0 px-2 sm:px-3"
-                  aria-label={`View ${document.original_name}`}
-                >
-                  <ExternalLink size={20} strokeWidth={1.5} aria-hidden="true" />
-                  <span className="hidden sm:inline">View</span>
-                </a>
+              <DocumentRow key={document.key} document={document} busy={removing}>
                 <button
                   type="button"
                   onClick={() => removeDocument.mutate(document.key)}
@@ -168,7 +146,7 @@ function DocumentKind({ property, type, hint, documents }: { property: Property;
                     <Trash2 size={20} strokeWidth={1.5} aria-hidden="true" />
                   )}
                 </button>
-              </li>
+              </DocumentRow>
             )
           })}
         </ul>

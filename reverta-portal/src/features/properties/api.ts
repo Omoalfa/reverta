@@ -40,17 +40,17 @@ export function useProperty(id: number) {
     queryKey: ['properties', id],
     queryFn: () => api<Property>(`/properties/${id}`),
     // Document links are signed for 15 minutes; refetch well before they lapse.
-    staleTime: 60_000,
     refetchInterval: 10 * 60_000,
   })
 }
 
 // Every write answers with the fresh property, so it goes straight into the cache and the list refetches.
+// It's merged because a write's answer leaves out the proposal count.
 function useStore() {
   const queryClient = useQueryClient()
 
   return (property: Property) => {
-    queryClient.setQueryData(['properties', property.id], property)
+    queryClient.setQueryData<Property>(['properties', property.id], (old) => ({ ...old, ...property }))
     queryClient.invalidateQueries({ queryKey: ['properties', 'mine'] })
   }
 }

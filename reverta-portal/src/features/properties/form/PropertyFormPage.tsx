@@ -59,8 +59,8 @@ export function EditPropertyPage() {
         icon={Lock}
         title="This listing can no longer be edited"
         action={
-          <Link to="/owner/properties" className="rv-btn">
-            Back to my properties
+          <Link to={`/owner/properties/${id}`} className="rv-btn">
+            Back to the listing
           </Link>
         }
       >
@@ -81,6 +81,8 @@ function PropertyForm({ property }: { property?: Property }) {
   const editing = property !== undefined
   // An owner who just saved a new listing is still finishing it, even though the URL is now the edit page.
   const finishing = editing && location.state?.created === true
+  // Where leaving the form goes: the listing once there is one, the list before that.
+  const home = property ? `/owner/properties/${property.id}` : '/owner/properties'
 
   const [newStep, setNewStep] = useState<StepKey>('details')
   const [reached, setReached] = useState(0)
@@ -148,7 +150,7 @@ function PropertyForm({ property }: { property?: Property }) {
   }
 
   function finish() {
-    navigate('/owner/properties', { state: { saved: property?.title, created: finishing } })
+    navigate(home)
   }
 
   const meta = steps.find((s) => s.key === step)!
@@ -158,9 +160,9 @@ function PropertyForm({ property }: { property?: Property }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link to="/owner/properties" className="flex w-fit items-center gap-1 text-body-sm text-ink-muted hover:text-primary">
+        <Link to={home} className="flex w-fit items-center gap-1 text-body-sm text-ink-muted hover:text-primary">
           <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-          My properties
+          {property ? 'Back to the listing' : 'My properties'}
         </Link>
         {property && (
           <div className="flex flex-wrap items-center gap-3">
@@ -212,7 +214,7 @@ function PropertyForm({ property }: { property?: Property }) {
                 Back
               </button>
             ) : (
-              <Link to="/owner/properties" className="rv-btn rv-btn-ghost justify-center">
+              <Link to={home} className="rv-btn rv-btn-ghost justify-center">
                 Cancel
               </Link>
             )}
