@@ -26,6 +26,8 @@ type PropertyView struct {
 	Documents []FileLink `json:"documents,omitempty"`
 	// DocumentTypes are the kinds of title document on file, each once.
 	DocumentTypes []string `json:"document_types"`
+	// MyProposal is the developer's own pending proposal, on a single listing.
+	MyProposal *models.Proposal `json:"my_proposal,omitempty"`
 }
 
 func Present(r *web.Request, property models.Property) (PropertyView, error) {

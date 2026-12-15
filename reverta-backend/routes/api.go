@@ -13,8 +13,10 @@ import (
 	"app/handlers/properties"
 	"app/handlers/propertydocuments"
 	"app/handlers/propertyphotos"
+	"app/handlers/proposals"
 	"app/handlers/registrations"
 	"app/handlers/tokens"
+	"app/handlers/withdrawals"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
@@ -39,4 +41,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Delete("/properties/{property}/photos/{photo}", propertyphotos.Destroy)
 	portal.Post("/properties/{property}/documents", propertydocuments.Store)
 	portal.Delete("/properties/{property}/documents/{document}", propertydocuments.Destroy)
+
+	portal.Get("/proposals", proposals.Index)
+	portal.Post("/properties/{property}/proposals", proposals.Store)
+	portal.Post("/proposals/{proposal}/withdrawal", withdrawals.Store)
 }

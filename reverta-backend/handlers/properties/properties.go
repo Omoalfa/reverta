@@ -138,7 +138,26 @@ func Show(r *web.Request) *web.Response {
 	}
 	property.ProposalsCount = &waiting
 
-	return respond(r, property, http.StatusOK)
+	view, err := Present(r, property)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if user := models.CurrentUser(r); user.Role == models.Developer {
+		mine, err := model.Query[models.Proposal]().
+			WhereEq("property_id", property.ID).
+			WhereEq("developer_id", user.ID).
+			WhereEq("status", models.ProposalPending).
+			Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		// The database allows one pending proposal per developer, so this is none or one.
+		if len(mine) > 0 {
+			view.MyProposal = &mine[0]
+		}
+	}
+
+	return web.JSON(view)
 }
 
 func Update(r *web.Request) *web.Response {
