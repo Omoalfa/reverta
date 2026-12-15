@@ -1,21 +1,56 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, ValidationError, api } from '../../api/client'
-import type { Proposal, ProposalTerms } from '../../api/types'
+import type { Page, Proposal, ProposalTerms } from '../../api/types'
+
+export function useMyProposals(page: number) {
+  return useQuery({
+    queryKey: ['proposals', 'mine', page],
+    queryFn: () => api<Page<Proposal>>(`/proposals?page=${page}`),
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useProposal(id: number) {
+  return useQuery({ queryKey: ['proposals', id], queryFn: () => api<Proposal>(`/proposals/${id}`) })
+}
+
+// A proposal also shows on its listing, so both reload after a write. They reload after a refusal too: it means
+// the listing closed or the proposal moved on in the meantime, and the fresh copy shows which.
+function useRefresh() {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['proposals'] }),
+      queryClient.invalidateQueries({ queryKey: ['properties'] }),
+    ])
+
+  return {
+    onSuccess: refresh,
+    onError: (error: Error) => {
+      if (error instanceof ApiError && !(error instanceof ValidationError)) refresh()
+    },
+  }
+}
 
 export function useSubmitProposal(propertyId: number) {
-  const queryClient = useQueryClient()
-
   return useMutation({
-    mutationFn: (terms: ProposalTerms) =>
-      api<Proposal>(`/properties/${propertyId}/proposals`, { method: 'POST', body: terms }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['properties'] }),
-    // Refused for a reason outside the form: the listing closed, or a proposal already went in from another tab.
-    // Reloading the listing shows which.
-    onError: (error) => {
-      if (error instanceof ApiError && !(error instanceof ValidationError)) {
-        queryClient.invalidateQueries({ queryKey: ['properties', propertyId] })
-      }
-    },
+    mutationFn: (terms: ProposalTerms) => api<Proposal>(`/properties/${propertyId}/proposals`, { method: 'POST', body: terms }),
+    ...useRefresh(),
+  })
+}
+
+// `version` is the one being edited. The server refuses if a newer one exists.
+export function useReviseProposal(id: number, version: number) {
+  return useMutation({
+    mutationFn: (terms: ProposalTerms) => api<Proposal>(`/proposals/${id}`, { method: 'PUT', body: { ...terms, version } }),
+    ...useRefresh(),
+  })
+}
+
+export function useWithdrawProposal(id: number) {
+  return useMutation({
+    mutationFn: () => api<Proposal>(`/proposals/${id}/withdrawal`, { method: 'POST' }),
+    ...useRefresh(),
   })
 }

@@ -28,6 +28,20 @@ export const emptyDraft: Draft = {
   owner_share: '',
 }
 
+// Fills the form with terms that were already sent, to revise them.
+export function toDraft(terms: ProposalTerms): Draft {
+  return {
+    building: terms.floors === 1 ? 'bungalow' : 'storey',
+    floors: terms.floors === 1 ? '' : String(terms.floors),
+    units: terms.units.map((unit, id) => ({ id, type: unit.type, count: String(unit.count) })),
+    development_plan: terms.development_plan,
+    construction_months: String(terms.construction_months),
+    lease_years: String(terms.lease_years),
+    upfront_naira: String(Math.round(terms.upfront_payment_kobo / 100)),
+    owner_share: String(terms.owner_share_bps / 100),
+  }
+}
+
 const number = (text: string) => (text === '' ? undefined : Number(text))
 
 // What can be read from the draft so far. Once `check` finds nothing wrong, it is complete.

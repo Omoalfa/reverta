@@ -1,0 +1,42 @@
+import type { Proposal, ProposalTerms } from '../../api/types'
+import { formatFloors, formatNaira, formatNumber, formatShare, plural } from '../../lib/format'
+
+export function isOpen(proposal: Proposal) {
+  return proposal.status === 'pending' || proposal.status === 'changes_requested'
+}
+
+// When the current version went to the owner.
+export function sentAt(proposal: Proposal) {
+  return proposal.history.findLast((event) => event.terms)?.at ?? proposal.created_at
+}
+
+// What the owner has said about the current version, oldest first.
+export function notesOnCurrent(proposal: Proposal) {
+  return proposal.history.filter((event) => event.note && event.version === proposal.version)
+}
+
+export type Change = { name: string; from?: string; to?: string }
+
+// The terms that differ, in words. Terms still missing from a half-filled form are left out. A changed plan is
+// named without its text, which is too long to set side by side.
+export function changesBetween(before: ProposalTerms, after: Partial<ProposalTerms>): Change[] {
+  const changes: Change[] = []
+  const compare = <K extends keyof ProposalTerms>(name: string, key: K, write: (value: ProposalTerms[K]) => string) => {
+    const value = after[key]
+    if (value === undefined) return
+    const [from, to] = [write(before[key]), write(value as ProposalTerms[K])]
+    if (from !== to) changes.push({ name, from, to })
+  }
+
+  compare('Upfront payment', 'upfront_payment_kobo', formatNaira)
+  compare('Owner’s share of rent', 'owner_share_bps', formatShare)
+  compare('Lease', 'lease_years', (years) => plural(years, 'year'))
+  compare('Construction', 'construction_months', (months) => plural(months, 'month'))
+  compare('Building', 'floors', formatFloors)
+  compare('Units', 'units', (units) => units.map((unit) => `${formatNumber(unit.count)} × ${unit.type}`).join(', ') || 'None')
+  if (after.development_plan !== undefined && after.development_plan !== before.development_plan) {
+    changes.push({ name: 'Development plan' })
+  }
+
+  return changes
+}

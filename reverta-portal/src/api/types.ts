@@ -81,10 +81,24 @@ export type Proposal = ProposalTerms & {
   id: number
   property_id: number
   developer_id: number
-  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn'
+  /** Pending waits for the owner; changes_requested waits for the developer. */
+  status: 'pending' | 'changes_requested' | 'accepted' | 'rejected' | 'withdrawn'
   reject_reason: string | null
+  version: number
+  history: ProposalEvent[]
+  property?: Property
   created_at: string
   updated_at: string
+}
+
+export type ProposalEvent = {
+  type: 'submitted' | 'revised' | 'changes_requested' | 'withdrawn'
+  version: number
+  /** Set when the developer sent a version. */
+  terms?: ProposalTerms
+  /** Set when the owner asked for changes. */
+  note?: string
+  at: string
 }
 
 export type Notification = {

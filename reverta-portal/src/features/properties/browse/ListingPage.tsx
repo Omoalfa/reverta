@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 
 import type { Property, Proposal } from '../../../api/types'
 import { formatDate, label } from '../../../lib/format'
+import { sentAt } from '../../proposals/proposal'
 import { TermsList } from '../../proposals/TermsList'
 import { FactsCard, PropertyDetail, PropertyDetailSkeleton } from '../PropertyDetail'
 import { OpenListing } from './OpenListing'
@@ -42,16 +43,23 @@ function Listing({ property, back }: { property: Property; back: string }) {
 }
 
 function MyProposal({ proposal }: { proposal: Proposal }) {
+  const asked = proposal.status === 'changes_requested'
+
   return (
     <section aria-label="Your proposal" className="flex flex-col gap-4 rounded-md border border-primary bg-surface p-5">
       <div className="flex flex-col gap-1">
         <h3 className="flex items-center gap-2 text-label">
           <Send size={20} strokeWidth={1.5} aria-hidden="true" className="text-primary" />
-          Your proposal is with the owner
+          {asked ? 'The owner asked for changes' : 'Your proposal is with the owner'}
         </h3>
-        <p className="text-body-sm text-ink-muted">Sent {formatDate(proposal.created_at)}. You’ll get a notification when they answer.</p>
+        <p className="text-body-sm text-ink-muted">
+          {asked ? 'Read their note and send a new version.' : `Sent ${formatDate(sentAt(proposal))}. You’ll get a notification when they answer.`}
+        </p>
       </div>
-      <TermsList terms={proposal} from={new Date(proposal.created_at)} />
+      <TermsList terms={proposal} from={new Date(sentAt(proposal))} />
+      <Link to={`/dev/proposals/${proposal.id}`} className={`rv-btn h-11 justify-center ${asked ? 'rv-btn-primary' : ''}`}>
+        {asked ? 'Read the note' : 'View proposal'}
+      </Link>
     </section>
   )
 }

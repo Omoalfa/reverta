@@ -14,7 +14,10 @@ import { ListingPage } from './features/properties/browse/ListingPage'
 import { EditPropertyPage, NewPropertyPage } from './features/properties/form/PropertyFormPage'
 import { MyPropertiesPage } from './features/properties/MyPropertiesPage'
 import { OwnerPropertyPage } from './features/properties/OwnerPropertyPage'
+import { MyProposalPage } from './features/proposals/MyProposalPage'
+import { MyProposalsPage } from './features/proposals/MyProposalsPage'
 import { ProposePage } from './features/proposals/ProposePage'
+import { RevisePage } from './features/proposals/RevisePage'
 import { PortalShell } from './layouts/PortalShell'
 
 // Retry a dropped connection or a server fault, but not an answer: a 404 stays a 404.
@@ -65,6 +68,9 @@ const router = createBrowserRouter([
               { path: 'properties', element: <BrowsePage />, handle: { title: 'Browse properties' } },
               { path: 'properties/:id', element: <ListingPage />, handle: { title: 'Property' } },
               { path: 'properties/:id/propose', element: <ProposePage />, handle: { title: 'Submit a proposal' } },
+              { path: 'proposals', element: <MyProposalsPage />, handle: { title: 'My proposals' } },
+              { path: 'proposals/:id', element: <MyProposalPage />, handle: { title: 'Proposal' } },
+              { path: 'proposals/:id/revise', element: <RevisePage />, handle: { title: 'Revise proposal' } },
             ],
           },
         ],

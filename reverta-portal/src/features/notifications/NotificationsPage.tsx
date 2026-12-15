@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, CircleAlert, Inbox, ShieldCheck } from 'lucide-react'
+import { Bell, CheckCheck, CircleAlert, FilePen, Inbox, MessageSquareText, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -119,6 +119,8 @@ const typeIcons: Record<string, { icon: typeof Bell; tone: string }> = {
   title_verified: { icon: ShieldCheck, tone: 'bg-success-soft text-success' },
   title_rejected: { icon: CircleAlert, tone: 'bg-danger-soft text-danger' },
   proposal_received: { icon: Inbox, tone: 'bg-primary-soft text-primary' },
+  proposal_revised: { icon: FilePen, tone: 'bg-primary-soft text-primary' },
+  proposal_changes_requested: { icon: MessageSquareText, tone: 'bg-warning-soft text-warning' },
 }
 
 function TypeIcon({ type }: { type: string }) {
