@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation, useMatches, type Location } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration, useLocation, useMatches, type Location } from 'react-router'
 
 import markUrl from '../assets/reverta-mark.svg'
 import { Logo } from '../components/Logo'
@@ -32,6 +32,7 @@ export function PortalShell() {
 
   return (
     <div className="min-h-svh md:grid md:grid-cols-[240px_1fr]">
+      <ScrollRestoration />
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:p-3"

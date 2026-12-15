@@ -4,16 +4,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Navigate, RouterProvider, createBrowserRouter, type Location } from 'react-router'
 
 import './index.css'
+import { ApiError } from './api/client'
 import { LoginPage } from './features/auth/LoginPage'
 import { SignupPage } from './features/auth/SignupPage'
 import { RequireAuth, RequireGuest, RequireRole, RoleHome } from './features/auth/guards'
 import { NotificationsPage } from './features/notifications/NotificationsPage'
 import { BrowsePage } from './features/properties/browse/BrowsePage'
+import { ListingPage } from './features/properties/browse/ListingPage'
 import { EditPropertyPage, NewPropertyPage } from './features/properties/form/PropertyFormPage'
 import { MyPropertiesPage } from './features/properties/MyPropertiesPage'
 import { PortalShell } from './layouts/PortalShell'
 
-const queryClient = new QueryClient()
+// Retry a dropped connection or a server fault, but not an answer: a 404 stays a 404.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: (failures, error) => failures < 2 && !(error instanceof ApiError && error.status < 500) },
+  },
+})
 
 // Each route's handle.title feeds the top bar and the browser tab.
 const router = createBrowserRouter([
@@ -55,6 +62,7 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to="/dev/properties" replace /> },
               { path: 'properties', element: <BrowsePage />, handle: { title: 'Browse properties' } },
+              { path: 'properties/:id', element: <ListingPage />, handle: { title: 'Property' } },
             ],
           },
         ],

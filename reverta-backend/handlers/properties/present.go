@@ -1,6 +1,7 @@
 package properties
 
 import (
+	"slices"
 	"time"
 
 	"go.laravel.com/storage"
@@ -17,16 +18,18 @@ type FileLink struct {
 	URL string `json:"url"`
 }
 
-// PropertyView is a property with links to its files. Title documents go only to the owner and admins;
-// developers rely on the verified badge rather than reading the documents.
+// PropertyView is a property with links to its files. Title documents and the reviewer's note go only to the
+// owner and admins; developers learn which kinds of document were checked, not what they say.
 type PropertyView struct {
 	models.Property
 	Photos    []FileLink `json:"photos"`
 	Documents []FileLink `json:"documents,omitempty"`
+	// DocumentTypes are the kinds of title document on file, each once.
+	DocumentTypes []string `json:"document_types"`
 }
 
 func Present(r *web.Request, property models.Property) (PropertyView, error) {
-	view := PropertyView{Property: property, Photos: []FileLink{}}
+	view := PropertyView{Property: property, Photos: []FileLink{}, DocumentTypes: []string{}}
 
 	for _, photo := range property.Photos.V {
 		link, err := storage.Use("public").URL(r, photo.Path())
@@ -36,7 +39,14 @@ func Present(r *web.Request, property models.Property) (PropertyView, error) {
 		view.Photos = append(view.Photos, FileLink{File: photo, URL: link})
 	}
 
+	for _, document := range property.Documents.V {
+		if !slices.Contains(view.DocumentTypes, document.Type) {
+			view.DocumentTypes = append(view.DocumentTypes, document.Type)
+		}
+	}
+
 	if user := models.CurrentUser(r); user.ID != property.OwnerID && user.Role != models.Admin {
+		view.TitleNote = nil
 		return view, nil
 	}
 

@@ -129,6 +129,15 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	waiting, err := model.Query[models.Proposal]().
+		WhereEq("property_id", property.ID).
+		WhereEq("status", models.ProposalPending).
+		Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	property.ProposalsCount = &waiting
+
 	return respond(r, property, http.StatusOK)
 }
 

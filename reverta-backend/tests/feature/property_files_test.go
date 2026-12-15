@@ -108,12 +108,18 @@ func TestTitleDocumentLinksAreSignedAndExpire(t *testing.T) {
 func TestDevelopersSeePhotosButNotTitleDocuments(t *testing.T) {
 	client := tests.New(t)
 	developer := client.Create(factories.User.State(factories.AsDeveloper))
-	property := client.Create(factories.Property.State(factories.TitleVerified, factories.WithPhotos(2), factories.WithTitleDocuments))
+	property := client.Create(factories.Property.State(factories.TitleVerified, factories.WithPhotos(2), factories.WithTitleDocuments), func(p *models.Property) {
+		p.TitleNote = new("Checked against the Lagos registry, file 4471.")
+	})
 
-	client.ActingAs(&developer).GetJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID)).
+	res := client.ActingAs(&developer).GetJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID)).
 		AssertOK().
 		AssertJSONCount("photos", 2).
-		AssertJSONMissingPath("documents")
+		AssertJSONMissingPath("documents").
+		AssertJSONPath("title_note", nil)
+	for _, document := range property.Documents.V {
+		res.AssertSee(`"` + document.Type + `"`).AssertDontSee(document.Key)
+	}
 }
 
 func TestOnlyTheOwnerUploadsFiles(t *testing.T) {

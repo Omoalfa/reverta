@@ -23,8 +23,8 @@ export function DocumentsStep({ property, editing }: { property: Property; editi
     <>
       <p className="flex gap-3 rounded-sm bg-bg p-3 text-body-sm text-ink-muted">
         <Lock size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-primary" />
-        Only you and Reverta’s reviewers can open these files. Developers see whether the title is verified, never the
-        documents themselves.
+        Only you and Reverta’s reviewers can open these files. Developers see which kinds of document you added and
+        whether the title is verified, never the documents themselves.
       </p>
 
       {property.title_status === 'rejected' && property.title_note && (

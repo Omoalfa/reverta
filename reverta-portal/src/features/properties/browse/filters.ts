@@ -25,10 +25,7 @@ export function useFilters() {
     (change: Partial<Filters>) => setParams(toParams({ ...filters, ...change }), { replace: true, preventScrollReset: true }),
     [filters, setParams],
   )
-  const setPage = (next: number) => {
-    setParams(toParams(filters, next))
-    window.scrollTo({ top: 0 })
-  }
+  const setPage = (next: number) => setParams(toParams(filters, next))
 
   return { filters, page, setFilters, setPage, query: toParams(filters, page).toString() }
 }

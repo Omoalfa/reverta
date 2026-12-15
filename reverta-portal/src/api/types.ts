@@ -57,6 +57,7 @@ export type Property = {
   status: PropertyStatus
   photos: FileLink[]
   documents?: FileLink[]
+  document_types: string[]
   proposals_count?: number
   created_at: string
   updated_at: string

@@ -1,7 +1,9 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
-// A panel that slides over the bottom of a small screen. The native dialog traps focus and closes on Escape.
+import { useDialog } from '../lib/useDialog'
+
+// A panel that slides over the bottom of a small screen.
 export function Sheet({
   title,
   open,
@@ -15,20 +17,8 @@ export function Sheet({
   footer?: ReactNode
   children: ReactNode
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useDialog(open)
   const id = useId()
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!open || !element) return
-
-    element.showModal()
-    document.body.style.overflow = 'hidden'
-    return () => {
-      element.close()
-      document.body.style.overflow = ''
-    }
-  }, [open])
 
   return (
     <dialog

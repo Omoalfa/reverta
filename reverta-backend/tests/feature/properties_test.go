@@ -242,3 +242,16 @@ func TestListingsFilterByUseDevelopmentAndSize(t *testing.T) {
 		})
 	}
 }
+
+func TestDevelopersSeeHowManyProposalsAListingHas(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+	client.CreateMany(2, factories.Proposal.For("property", property))
+	client.Create(factories.Proposal.For("property", property).State(factories.Withdrawn))
+
+	client.ActingAs(&developer).GetJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID)).
+		AssertOK().
+		AssertJSONPath("proposals_count", float64(2)).
+		AssertJSONMissingPath("proposals")
+}
