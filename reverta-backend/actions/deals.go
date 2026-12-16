@@ -44,6 +44,9 @@ func AcceptProposal(ctx context.Context, proposal models.Proposal, version int64
 		if err := model.Create(ctx, &deal); err != nil {
 			return proposal, err
 		}
+		if err := model.Create(ctx, new(draftAgreement(ctx, deal, property, proposal))); err != nil {
+			return proposal, err
+		}
 		if err := model.Create(ctx, &models.ActivityLog{DealID: deal.ID, ActorID: &deal.OwnerID, Action: models.ActivityTalksOpened}); err != nil {
 			return proposal, err
 		}

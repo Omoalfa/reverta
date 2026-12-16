@@ -16,12 +16,13 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
 6. **The lease includes construction (16 Dec 2026).** A 25-year lease with 18 months of building leaves 23.5 years of rent. The start date isn't the day a proposal is accepted or the day the building is finished: both parties agree it in the agreement, and the lease ends `lease_years` after it. This overrides `ApproveMilestone` setting the lease dates below.
 7. **A deal is binding only once both sides have signed an agreement (16 Dec 2026).** The flow:
    1. The owner accepts. The proposal's terms are locked, the listing is hidden from new developers, and other open proposals stay open.
-   2. Reverta provides one neutral agreement filled in from the deal. The two sides settle only the commencement date, the milestones, who is responsible for what, and the checks to complete first.
-   3. The developer confirms the checks: the inspection is done, and no tenant's rent or notice period runs past the commencement date. Nobody can sign before this.
-   4. The developer pays the upfront amount into escrow (skipped if it is zero).
-   5. Everyone signs the printed document with witnesses. The owner uploads it and confirms the signature first, then the developer.
-   6. The developer's confirmation releases the money, turns down the other proposals, creates the milestones and makes the deal binding. Signing grants the handover, which takes effect on the commencement date.
-   7. Either side can end talks before both have confirmed: the escrow is refunded and the listing reopens.
+   2. Reverta provides one neutral agreement filled in from the deal. The two sides settle only the commencement date, the milestones and who is responsible for what. Either side can edit, reword, add or remove the default milestones.
+   3. The developer pays the upfront amount into escrow (skipped if it is zero).
+   4. Everyone signs the printed document with witnesses. The owner uploads it and confirms the signature first, then the developer.
+   5. The developer's confirmation releases the money, turns down the other proposals, creates the milestones and makes the deal binding. Signing grants the handover, which takes effect on the commencement date.
+   6. Either side can end talks before both have confirmed: the escrow is refunded and the listing reopens.
+
+   There are no checks to confirm on the platform before signing (17 Dec 2026): signing shows that both sides have done their due diligence, such as the inspection. The owner's duty is that no tenancy, with the notice period the law requires, runs past the commencement date. The owner doesn't have to enforce an eviction. What the agreement says about anyone still in the building after that date needs a lawyer's wording.
 
    This replaces the separate release confirmations for the upfront payment in decision 3. The fixed wording (default, force majeure, disputes, reversion) is a placeholder until a lawyer approves it.
 8. **The owner can be paid upfront, in units, by a share of the rent, or any mix (16 Dec 2026).** A proposal's `owner_units` lists which of the building's `units` go to the owner, who keeps all the rent from them. It may be empty, and can't hold more of a kind than the building has. The rent share applies to the units the developer lets. A deal with neither usually means a larger upfront payment and a shorter lease. A proposal may even offer none of the three, only the building when a short lease ends: the form advises the developer that this rarely gets attention, but lets it through.
@@ -115,6 +116,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, site_condition (`bare_land`/`existing_building`), development_type (`new_build`; or `renovation`/`rebuild` on an existing building, the owner's choice), existing_structure (nullable text), description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_talks`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
 | proposals | property_id, developer_id, lease_years, development_plan, units (jsonb `[{type, count}]`), owner_units (same shape, the owner's part of them), floors (1 = bungalow), construction_months, upfront_payment_kobo, owner_share_bps, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
 | deals | proposal_id, property_id, owner_id, developer_id, status (`agreement`/`cancelled`/`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at, documents (jsonb `[]File`) | unique proposal_id; partial unique property_id WHERE status not in ('handed_over', 'cancelled') |
+| agreements | deal_id, commencement_date (nullable), milestones (jsonb `[{name, month}]`, months after commencement), responsibilities (jsonb `[{task, party}]`, party `owner`/`developer`/`both`), version, history (jsonb), owner_agreed_at, developer_agreed_at | unique deal_id. Either side may revise; a new version clears the other side's agreement |
 | milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at, evidence (jsonb `[]File`) | unique (deal_id, position) |
 | escrow_holds | subject (`subject_type`/`subject_id`: a deal now, a tenancy later), purpose (`upfront_payment`/`rent`), payer_id, payee_id, amount_kobo, status (`awaiting_deposit`/`held`/`released`/`refunded`), payer_confirmed_at, payee_confirmed_at, released_at | `CHECK (amount_kobo > 0)`; one upfront-payment hold per deal |
 | escrow_entries | hold_id, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only (trigger) |
@@ -125,7 +127,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | activity_logs | deal_id, actor_id, action, detail (jsonb) | DL-6 |
 | sessions, cache, jobs, password_reset_tokens | framework | |
 
-**Default milestones:** Agreement signed, Approvals obtained, Foundation, Structure, Finishing, Ready for leasing. They carry no money. Due dates are spread over `construction_months` from the acceptance date.
+**Default milestones:** Approvals obtained, Foundation, Structure, Finishing, Ready for leasing. They carry no money. They start as a plan in the agreement, spread over `construction_months` from the commencement date, and become real milestones once both sides sign.
 
 ## 5. Backend
 
@@ -133,6 +135,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 
 - `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal open. Then set the proposal to accepted and the property to `in_talks`, and create the deal as `agreement`. Other open proposals stay open but on hold. The milestones, the escrow hold and turning down the others come later in the agreement flow (decision 7).
 - `EndTalks`: the deal must be at `agreement` and the actor one of its two sides, with a reason. Cancel the deal, reopen the listing, and close the accepted proposal (`rejected` if the owner ended it, `withdrawn` if the developer did). It must also refund the upfront payment once that can be paid.
+- `ReviseAgreement` / `ApproveAgreement`: the deal must be at `agreement` and the version the latest. Acceptance creates version 1 from Reverta's standard draft. A revision counts as its author's agreement and clears the other side's. Nobody can agree without a commencement date after today, and the last milestone always falls when the accepted construction time ends.
 - `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
 - `ReturnMilestone`: `submitted` → `pending`, with a note.
 - `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
@@ -156,6 +159,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | GET /properties/:id/proposals | owner | `propertyproposals.Index` (comparison payload incl. best-per-row) | PP-3 |
 | POST /properties/:id/proposals; GET /proposals | dev | `proposals` | PP-1, PP-2 |
 | POST /proposals/:id/acceptance, /rejection, /withdrawal | owner / owner / dev | `acceptances`, `rejections`, `withdrawals` | PP-2, 4, 5 |
+| PUT /deals/:id/agreement; POST /deals/:id/agreement/approval | parties, during talks | `agreements`, `agreementapprovals` | decision 7 |
 | POST /deals/:id/cancellation | parties, before both sign | `cancellations` | decision 7 |
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |

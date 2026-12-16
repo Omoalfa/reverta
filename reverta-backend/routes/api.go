@@ -7,9 +7,12 @@ import (
 	"go.laravel.com/routing"
 
 	"app/handlers/acceptances"
+	"app/handlers/agreementapprovals"
+	"app/handlers/agreements"
 	"app/handlers/apitokens"
 	"app/handlers/cancellations"
 	"app/handlers/changerequests"
+	"app/handlers/deals"
 	"app/handlers/me"
 	"app/handlers/notificationcounts"
 	"app/handlers/notifications"
@@ -57,5 +60,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/proposals/{proposal}/rejection", rejections.Store)
 	portal.Post("/proposals/{proposal}/withdrawal", withdrawals.Store)
 
+	portal.Get("/deals/{deal}", deals.Show)
+	portal.Put("/deals/{deal}/agreement", agreements.Update)
+	portal.Post("/deals/{deal}/agreement/approval", agreementapprovals.Store)
 	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
 }

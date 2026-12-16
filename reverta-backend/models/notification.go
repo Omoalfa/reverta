@@ -12,6 +12,8 @@ const (
 	NotifyProposalAccepted         = "proposal_accepted"
 	NotifyProposalRejected         = "proposal_rejected"
 	NotifyTalksEnded               = "talks_ended"
+	NotifyAgreementRevised         = "agreement_revised"
+	NotifyAgreementAgreed          = "agreement_agreed"
 )
 
 // Notification is an in-app message. Link is a portal or admin path, built when the notification is created.

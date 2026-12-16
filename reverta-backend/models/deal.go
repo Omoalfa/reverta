@@ -37,6 +37,7 @@ type Deal struct {
 	Property   *Property     `json:"property,omitzero" model:"belongs_to"`
 	Owner      *User         `json:"owner,omitzero" model:"belongs_to"`
 	Developer  *User         `json:"developer,omitzero" model:"belongs_to"`
+	Agreement  *Agreement    `json:"agreement,omitzero" model:"has_one"`
 	Milestones []Milestone   `json:"milestones,omitzero" model:"has_many"`
 	Activity   []ActivityLog `json:"activity,omitzero" model:"has_many"`
 }
