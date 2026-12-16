@@ -19,10 +19,7 @@ const rows: Row[] = [
   { name: 'Your share of rent', show: (p) => formatShare(p.owner_share_bps), score: (p) => p.owner_share_bps },
   { name: 'Lease', show: (p) => plural(p.lease_years, 'year') },
   { name: 'Construction', show: (p) => plural(p.construction_months, 'month'), score: (p) => -p.construction_months },
-  {
-    name: 'Back to you around',
-    show: (p) => handoverYear(new Date(sentAt(p)), p.construction_months, p.lease_years),
-  },
+  { name: 'Back to you around', show: (p) => handoverYear(new Date(sentAt(p)), p.lease_years) },
   { name: 'Building', show: (p) => formatFloors(p.floors) },
   { name: 'Units', show: (p) => plural(unitTotal(p.units), 'unit'), score: (p) => unitTotal(p.units) },
 ]

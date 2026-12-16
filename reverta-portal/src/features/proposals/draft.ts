@@ -88,6 +88,9 @@ export function check(draft: Draft): Errors {
   if (!terms.development_plan) errors.development_plan = ['Describe what you plan to build.']
   between('construction_months', terms.construction_months, 1, 120, 'Enter how long construction takes.', 'Construction can take 1 to 120 months.')
   between('lease_years', terms.lease_years, 1, 99, 'Enter the length of the lease.', 'A lease runs for 1 to 99 years.')
+  if (!errors.construction_months && !errors.lease_years && terms.construction_months! >= terms.lease_years! * 12) {
+    errors.construction_months = ['Construction must finish before the lease ends.']
+  }
   between('upfront_payment_kobo', terms.upfront_payment_kobo, 0, 1e13, 'Enter an amount, or 0 for none.', 'Enter at most ₦100,000,000,000.')
   between('owner_share_bps', terms.owner_share_bps, 0, 10_000, 'Enter a percentage, or 0 for none.', 'Enter 0% to 100%.')
 

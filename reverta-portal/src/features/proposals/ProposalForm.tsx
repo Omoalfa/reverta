@@ -142,8 +142,19 @@ export function ProposalForm({
             />
           </Section>
 
-          <Section title="Time" intro="The lease starts when construction finishes. When it ends, the property goes back to the owner.">
+          <Section title="Time" intro="The lease covers construction and the years you let the building. When it ends, the property goes back to the owner.">
             <div className="grid gap-6 sm:grid-cols-2">
+              <Field
+                label="Lease length"
+                inputMode="numeric"
+                suffix="years"
+                value={draft.lease_years}
+                onChange={(e) => set({ lease_years: digits(e.target.value, 2) }, 'lease_years', 'construction_months')}
+                placeholder="25"
+                hint="You and the owner agree the start date later."
+                errors={errors.lease_years}
+                className="rv-figure"
+              />
               <Field
                 label="Construction time"
                 inputMode="numeric"
@@ -151,17 +162,8 @@ export function ProposalForm({
                 value={draft.construction_months}
                 onChange={(e) => set({ construction_months: digits(e.target.value, 3) }, 'construction_months')}
                 placeholder="18"
+                hint="Part of the lease, not added to it."
                 errors={errors.construction_months}
-                className="rv-figure"
-              />
-              <Field
-                label="Lease length"
-                inputMode="numeric"
-                suffix="years"
-                value={draft.lease_years}
-                onChange={(e) => set({ lease_years: digits(e.target.value, 2) }, 'lease_years')}
-                placeholder="25"
-                errors={errors.lease_years}
                 className="rv-figure"
               />
             </div>

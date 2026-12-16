@@ -21,10 +21,19 @@ export function notesOnCurrent(proposal: Proposal) {
   return proposal.history.filter((event) => event.type === 'changes_requested' && event.version === proposal.version)
 }
 
-// The lease starts when the building is finished, so the property comes back after both, counted from `from`.
-export function handoverYear(from: Date, months?: number, years?: number) {
-  if (!months || !years) return undefined
-  return new Date(from.getFullYear() + years, from.getMonth() + months, 1).getFullYear()
+// Roughly when the property comes back: the lease covers construction, and its real start is agreed later.
+export function handoverYear(from: Date, years?: number) {
+  return years ? from.getFullYear() + years : undefined
+}
+
+// What's left of the lease to let the building in once it's built: "23 years, 6 months".
+export function rentPeriod(years?: number, constructionMonths?: number) {
+  if (!years || !constructionMonths) return undefined
+  const left = years * 12 - constructionMonths
+  if (left <= 0) return undefined
+  const [wholeYears, months] = [Math.floor(left / 12), left % 12]
+
+  return [wholeYears && plural(wholeYears, 'year'), months && plural(months, 'month')].filter(Boolean).join(', ')
 }
 
 export function unitTotal(units: UnitGroup[]) {

@@ -1,6 +1,6 @@
 import type { ProposalTerms } from '../../api/types'
 import { formatFloors, formatNaira, formatShare, plural } from '../../lib/format'
-import { handoverYear, unitTotal, type Viewer } from './proposal'
+import { handoverYear, rentPeriod, unitTotal, type Viewer } from './proposal'
 
 // A proposal's terms at a glance. Terms not filled in yet show a dash, so the form's summary can grow as the
 // developer types.
@@ -13,6 +13,7 @@ export function TermsList({ terms, from, viewer = 'developer' }: { terms: Partia
     [viewer === 'owner' ? 'Your share of rent' : 'Owner’s share of rent', owner_share_bps === undefined ? undefined : formatShare(owner_share_bps)],
     ['Lease', lease_years && plural(lease_years, 'year')],
     ['Construction', construction_months && plural(construction_months, 'month')],
+    ['Renting after that', rentPeriod(lease_years, construction_months)],
     ['Building', floors && formatFloors(floors)],
     ['Units', total ? plural(total, 'unit') : undefined],
   ].map(([name, value]) => [name as string, value ? String(value) : undefined])
@@ -38,7 +39,7 @@ export function TermsList({ terms, from, viewer = 'developer' }: { terms: Partia
       )}
       <div className="rounded-sm bg-primary-soft p-3">
         <p className="text-body-sm text-ink">{viewer === 'owner' ? 'Back to you around' : 'Back to the owner around'}</p>
-        <p className="text-h3 text-primary rv-figure">{handoverYear(from, construction_months, lease_years) ?? '–'}</p>
+        <p className="text-h3 text-primary rv-figure">{handoverYear(from, lease_years) ?? '–'}</p>
       </div>
     </div>
   )
