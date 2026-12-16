@@ -37,6 +37,11 @@ func TestAcceptingAProposalOpensADeal(t *testing.T) {
 		})
 		client.AssertDatabaseHas("notifications", map[string]any{"user_id": other.DeveloperID, "type": models.NotifyProposalRejected})
 	}
+	client.ActingAs(waiting.Developer).GetJSON(fmt.Sprintf("/api/v1/proposals/%d", waiting.ID)).
+		AssertJSONPath("history.0.type", "submitted").
+		AssertJSONPath("history.1.type", "rejected").
+		AssertJSONPath("history.1.version", float64(1)).
+		AssertJSONPath("history.1.note", "Another proposal was accepted.")
 	client.AssertDatabaseHas("proposals", map[string]any{"id": withdrawn.ID, "status": models.ProposalWithdrawn})
 	client.AssertDatabaseHas("proposals", map[string]any{"id": elsewhere.ID, "status": models.ProposalPending})
 	client.AssertDatabaseHas("notifications", map[string]any{"user_id": chosen.DeveloperID, "type": models.NotifyProposalAccepted})

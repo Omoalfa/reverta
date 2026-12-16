@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"go.laravel.com/date"
@@ -56,25 +57,35 @@ func AcceptProposal(ctx context.Context, proposal models.Proposal, version int64
 	})
 }
 
-// turnDownOthers rejects what is still open on a property once one proposal has been accepted.
+// turnDownOthers rejects, in one query, what is still open on a property once one proposal has been accepted.
 func turnDownOthers(ctx context.Context, property models.Property) error {
-	others, err := model.Query[models.Proposal]().
-		WhereEq("property_id", property.ID).
-		WhereIn("status", models.OpenProposalStatuses).
-		OrderBy("id").
-		LockForUpdate().
-		Get(ctx)
+	now := date.Now(ctx)
+	event, err := json.Marshal(models.ProposalEvent{Type: models.ProposalEventRejected, Note: anotherAccepted, At: now.UTC()})
 	if err != nil {
 		return err
 	}
 
-	for _, other := range others {
-		if err := turnDown(ctx, property, other, new(anotherAccepted)); err != nil {
-			return err
-		}
+	turnedDown, err := db.Table("proposals").
+		WhereEq("property_id", property.ID).
+		WhereIn("status", models.OpenProposalStatuses).
+		Select("id", "developer_id").
+		UpdateReturning[[]models.Proposal](ctx, db.Values{
+		"status":        models.ProposalRejected,
+		"reject_reason": anotherAccepted,
+		// Each proposal's event carries its own version.
+		"history":    db.Raw("history || jsonb_build_array(?::jsonb || jsonb_build_object('version', version))", string(event)),
+		"updated_at": now,
+	})
+	if err != nil {
+		return err
 	}
 
-	return nil
+	notifications := make([]models.Notification, len(turnedDown))
+	for i, proposal := range turnedDown {
+		notifications[i] = turnedDownNotice(property, proposal)
+	}
+
+	return model.CreateMany(ctx, notifications)
 }
 
 func openDeal(ctx context.Context, property models.Property, proposal models.Proposal) error {

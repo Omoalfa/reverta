@@ -124,8 +124,11 @@ func turnDown(ctx context.Context, property models.Property, proposal models.Pro
 		return err
 	}
 
-	return tellDeveloper(ctx, proposal, models.NotifyProposalRejected,
-		fmt.Sprintf("Your proposal on %q was turned down.", property.Title))
+	return model.Create(ctx, new(turnedDownNotice(property, proposal)))
+}
+
+func turnedDownNotice(property models.Property, proposal models.Proposal) models.Notification {
+	return developerNotice(proposal, models.NotifyProposalRejected, fmt.Sprintf("Your proposal on %q was turned down.", property.Title))
 }
 
 // WithdrawProposal takes back a proposal that is still open. The row is locked against an answer arriving at
@@ -189,10 +192,14 @@ func tellOwner(ctx context.Context, property models.Property, proposal models.Pr
 }
 
 func tellDeveloper(ctx context.Context, proposal models.Proposal, kind, message string) error {
-	return model.Create(ctx, &models.Notification{
+	return model.Create(ctx, new(developerNotice(proposal, kind, message)))
+}
+
+func developerNotice(proposal models.Proposal, kind, message string) models.Notification {
+	return models.Notification{
 		UserID:  proposal.DeveloperID,
 		Type:    kind,
 		Message: message,
 		Link:    new(fmt.Sprintf("/dev/proposals/%d", proposal.ID)),
-	})
+	}
 }
