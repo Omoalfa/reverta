@@ -54,6 +54,7 @@ type PropertyStatus string
 
 const (
 	PropertyListed     PropertyStatus = "listed"
+	PropertyInTalks    PropertyStatus = "in_talks" // a proposal is accepted, but nobody has signed yet
 	PropertyInDeal     PropertyStatus = "in_deal"
 	PropertyDeveloped  PropertyStatus = "developed"
 	PropertyHandedBack PropertyStatus = "handed_back"

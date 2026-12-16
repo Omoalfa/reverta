@@ -10,9 +10,8 @@ import (
 	"app/policies"
 )
 
-// Index gives the owner every open proposal on their property to compare, and the accepted one once there is a
-// deal. They come oldest first, so each
-// keeps its place as others arrive.
+// Index gives the owner every open proposal on their property to compare, and the one they accepted. They come
+// oldest first, so each keeps its place as others arrive.
 func Index(r *web.Request) *web.Response {
 	property, err := model.FromRoute[models.Property](r, "property")
 	if err != nil {

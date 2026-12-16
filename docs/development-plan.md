@@ -112,9 +112,9 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | --- | --- | --- |
 | users | name, email, phone, password, role (`landowner`/`developer`/`admin`) | unique email; admins seeded only |
 | api_tokens | user_id, token_hash, name, last_used_at, expires_at | unique token_hash; pruned daily |
-| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, site_condition (`bare_land`/`existing_building`), development_type (`new_build`; or `renovation`/`rebuild` on an existing building, the owner's choice), existing_structure (nullable text), description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
+| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, site_condition (`bare_land`/`existing_building`), development_type (`new_build`; or `renovation`/`rebuild` on an existing building, the owner's choice), existing_structure (nullable text), description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_talks`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
 | proposals | property_id, developer_id, lease_years, development_plan, units (jsonb `[{type, count}]`), owner_units (same shape, the owner's part of them), floors (1 = bungalow), construction_months, upfront_payment_kobo, owner_share_bps, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
-| deals | proposal_id, property_id, owner_id, developer_id, status (`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at, documents (jsonb `[]File`) | unique proposal_id; partial unique property_id WHERE status <> 'handed_over' |
+| deals | proposal_id, property_id, owner_id, developer_id, status (`agreement`/`cancelled`/`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at, documents (jsonb `[]File`) | unique proposal_id; partial unique property_id WHERE status not in ('handed_over', 'cancelled') |
 | milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at, evidence (jsonb `[]File`) | unique (deal_id, position) |
 | escrow_holds | subject (`subject_type`/`subject_id`: a deal now, a tenancy later), purpose (`upfront_payment`/`rent`), payer_id, payee_id, amount_kobo, status (`awaiting_deposit`/`held`/`released`/`refunded`), payer_confirmed_at, payee_confirmed_at, released_at | `CHECK (amount_kobo > 0)`; one upfront-payment hold per deal |
 | escrow_entries | hold_id, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only (trigger) |
@@ -131,7 +131,8 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 
 ### Core actions (shared by API and admin)
 
-- `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal `pending`. Then set the proposal to accepted, reject the other pending proposals, set the property to `in_deal`, create the deal as `active`, generate the milestones and open an `awaiting_deposit` escrow hold for the upfront payment (developer → landowner). Write the activity log and the notifications.
+- `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal open. Then set the proposal to accepted and the property to `in_talks`, and create the deal as `agreement`. Other open proposals stay open but on hold. The milestones, the escrow hold and turning down the others come later in the agreement flow (decision 7).
+- `EndTalks`: the deal must be at `agreement` and the actor one of its two sides, with a reason. Cancel the deal, reopen the listing, and close the accepted proposal (`rejected` if the owner ended it, `withdrawn` if the developer did). It must also refund the upfront payment once that can be paid.
 - `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
 - `ReturnMilestone`: `submitted` → `pending`, with a note.
 - `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
@@ -155,6 +156,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | GET /properties/:id/proposals | owner | `propertyproposals.Index` (comparison payload incl. best-per-row) | PP-3 |
 | POST /properties/:id/proposals; GET /proposals | dev | `proposals` | PP-1, PP-2 |
 | POST /proposals/:id/acceptance, /rejection, /withdrawal | owner / owner / dev | `acceptances`, `rejections`, `withdrawals` | PP-2, 4, 5 |
+| POST /deals/:id/cancellation | parties, before both sign | `cancellations` | decision 7 |
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
 | POST /escrow-holds/:id/confirmation | payer or payee | `escrowconfirmations.Store` (releases once both have confirmed) | escrow decision 3 |
@@ -248,6 +250,6 @@ That's about **12.5 working days**. The extra 2 days compared with a single Iner
 2. ~~The milestone split~~: no longer applies, milestones carry no money (product decision 2).
 3. "Best value" per comparison row: higher is better for upfront, share and units; lower for construction months. **Lease years is unranked.**
 4. Developers see `verified` and `pending` listings (verified-only defaults on). Rejected listings are hidden. **Proposals only on verified titles.**
-5. Property status goes `in_deal` → `developed` (leasing starts) → `handed_back` (handover).
+5. Property status goes `in_talks` (proposal accepted) → `in_deal` (both signed) → `developed` (leasing starts) → `handed_back` (handover).
 6. Rent records start at the tenancy start date. The grace day is 5.
 7. Domains: `reverta.ng` for landing, admin and API, and `app.reverta.ng` for the portal, pending the brand and domain checks in the PRD.

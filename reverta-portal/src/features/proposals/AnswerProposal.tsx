@@ -56,8 +56,8 @@ export function AnswerProposal({ proposal, developer }: { proposal: Proposal; de
           {proposal.upfront_payment_kobo ? formatNaira(proposal.upfront_payment_kobo) : 'Nothing'} upfront, {ownerReturn(proposal) ? `${ownerReturn(proposal)} for you` : 'no units or rent share'}, and a lease of {plural(proposal.lease_years, 'year')}.
         </span>
         <span className="mt-2 block">
-          This starts the deal. Your listing closes to other developers, and any other open proposals are turned down. You can’t
-          undo it.
+          This fixes the terms. Next, you and {developer} settle the agreement, and nothing is binding until you both sign it.
+          Until then your listing is hidden and other proposals are on hold.
         </span>
       </ConfirmDialog>
 

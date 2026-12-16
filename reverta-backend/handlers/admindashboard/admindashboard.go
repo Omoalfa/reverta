@@ -13,7 +13,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	liveDeals, err := model.Query[models.Deal]().Where("status", "<>", models.DealHandedOver).Count(r)
+	liveDeals, err := model.Query[models.Deal]().
+		WhereIn("status", []models.DealStatus{models.DealActive, models.DealConstruction, models.DealLeasing}).
+		Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}

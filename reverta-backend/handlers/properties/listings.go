@@ -30,7 +30,7 @@ func (f *Filters) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Search, rule.Max(100)),
 		rule.Field(&f.TitleStatus, rule.In(models.TitlePending, models.TitleVerified, models.TitleRejected)),
-		rule.Field(&f.Status, rule.In(models.PropertyListed, models.PropertyInDeal, models.PropertyDeveloped, models.PropertyHandedBack)),
+		rule.Field(&f.Status, rule.In(models.PropertyListed, models.PropertyInTalks, models.PropertyInDeal, models.PropertyDeveloped, models.PropertyHandedBack)),
 		rule.Field(&f.State, rule.In(models.NigerianStates...)),
 		rule.Field(&f.City, rule.Max(100)),
 		rule.Field(&f.SiteCondition, rule.In(models.BareLand, models.ExistingBuilding)),

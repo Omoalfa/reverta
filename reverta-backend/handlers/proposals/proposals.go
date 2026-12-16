@@ -268,7 +268,7 @@ func FromRoute(r *web.Request) (models.Proposal, error) {
 // Conflict turns an action's refusal into a 409 that says what to do. Other errors pass through.
 func Conflict(err error) error {
 	for refusal, message := range map[error]string{
-		actions.ErrListingClosed:   "This property is no longer open to proposals.",
+		actions.ErrListingClosed:   "This property isn't open to proposals right now.",
 		actions.ErrAlreadyProposed: "You already have an open proposal on this property. Revise that one instead.",
 		actions.ErrProposalClosed:  "This proposal is no longer open.",
 		actions.ErrProposalMovedOn: "This proposal has changed since you opened it. Review the latest version first.",

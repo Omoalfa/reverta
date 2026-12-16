@@ -9,7 +9,10 @@ import (
 
 type DealStatus string
 
+// A deal starts at the agreement stage, where either side may still end the talks, and binds them from active on.
 const (
+	DealAgreement    DealStatus = "agreement"
+	DealCancelled    DealStatus = "cancelled"
 	DealActive       DealStatus = "active"
 	DealConstruction DealStatus = "construction"
 	DealLeasing      DealStatus = "leasing"
@@ -49,8 +52,11 @@ const (
 	OtherDealFile    = "other"
 )
 
-// ActivityDealOpened is the first entry in every deal's activity.
-const ActivityDealOpened = "deal_opened"
+// Kinds of ActivityLog, stored in ActivityLog.Action.
+const (
+	ActivityTalksOpened = "talks_opened"
+	ActivityTalksEnded  = "talks_ended"
+)
 
 // ActivityLog records every action on a deal (DL-6). A nil actor means the system acted, such as a scheduled handover.
 type ActivityLog struct {

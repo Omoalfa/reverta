@@ -104,6 +104,23 @@ function Standing({ property, edit }: { property: Property; edit: string }) {
     </Link>
   )
 
+  if (property.status === 'in_talks') {
+    return (
+      <Notice
+        icon={Handshake}
+        tone="info"
+        title="You’ve accepted a proposal"
+        action={
+          <Link to={`/owner/properties/${property.id}/proposals`} className="rv-btn min-h-11 shrink-0 justify-center md:min-h-0">
+            See the proposals
+          </Link>
+        }
+      >
+        Nothing is binding until you and the developer sign the agreement. Developers no longer see the listing, and other
+        proposals are on hold.
+      </Notice>
+    )
+  }
   if (property.status === 'in_deal') {
     return (
       <Notice

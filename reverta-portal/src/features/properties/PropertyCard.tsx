@@ -48,6 +48,7 @@ export function PropertyCard({ property }: { property: Property }) {
 
 // The one line that says what happens next for this listing.
 function Standing({ property }: { property: Property }) {
+  if (property.status === 'in_talks') return <>You’re settling an agreement with a developer.</>
   if (property.status !== 'listed') return <>In a deal. The listing can no longer be edited.</>
   if (property.title_status === 'pending' && !property.documents?.length) {
     return <span className="text-label text-warning">Add your title documents so Reverta can check the title.</span>

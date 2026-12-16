@@ -51,7 +51,7 @@ function MyProposal({ proposal, property }: { proposal: Proposal; property: Prop
       notice={
         <>
           <OwnerNotes proposal={proposal} viewer="developer" />
-          <Standing proposal={proposal} listed={listed} />
+          <Standing proposal={proposal} property={property} />
         </>
       }
       termsLink={
@@ -67,11 +67,13 @@ function MyProposal({ proposal, property }: { proposal: Proposal; property: Prop
 }
 
 // What the status means for the developer, where the owner's note doesn't already say it.
-function Standing({ proposal, listed }: { proposal: Proposal; listed: boolean }) {
-  if (isOpen(proposal) && !listed) {
+function Standing({ proposal, property }: { proposal: Proposal; property: Property }) {
+  if (isOpen(proposal) && !isOpenToDevelopers(property)) {
     return (
       <Notice tone="info">
-        This property isn’t open to developers right now, so you can’t revise your proposal. Its title may be back under review.
+        {property.status === 'in_talks'
+          ? 'On hold: the owner is settling an agreement with another developer. If those talks end, they can come back to yours.'
+          : 'This property isn’t open to developers right now, so you can’t revise your proposal. Its title may be back under review.'}
       </Notice>
     )
   }
@@ -80,7 +82,7 @@ function Standing({ proposal, listed }: { proposal: Proposal; listed: boolean })
     case 'pending':
       return <Notice tone="info">With the owner since {formatDate(sentAt(proposal))}. You’ll get a notification when they answer.</Notice>
     case 'accepted':
-      return <Notice tone="success">The owner accepted your proposal.</Notice>
+      return <Notice tone="success">The owner accepted your proposal.{property.status === 'in_talks' && ' Nothing is binding until you both sign the agreement.'}</Notice>
     case 'rejected':
       return <Notice tone="danger">The owner turned down your proposal. {proposal.reject_reason ?? 'They didn’t give a reason.'}</Notice>
     default:

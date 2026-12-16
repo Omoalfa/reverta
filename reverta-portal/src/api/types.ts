@@ -35,7 +35,7 @@ export type FileLink = {
 }
 
 export type TitleStatus = 'pending' | 'verified' | 'rejected'
-export type PropertyStatus = 'listed' | 'in_deal' | 'developed' | 'handed_back'
+export type PropertyStatus = 'listed' | 'in_talks' | 'in_deal' | 'developed' | 'handed_back'
 
 export type Property = {
   id: number

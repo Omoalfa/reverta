@@ -4,7 +4,10 @@ import (
 	"net/url"
 	"testing"
 
+	"go.laravel.com/model"
+
 	"app/database/factories"
+	"app/models"
 	"app/tests"
 )
 
@@ -75,6 +78,10 @@ func TestAdminOverviewCountsWorkWaitingOnAdmins(t *testing.T) {
 	client.CreateMany(2, factories.Property)
 	client.Create(factories.Property.State(factories.TitleVerified))
 	deal := createDeal(client)
+	deal.Status = models.DealActive
+	if err := model.Save(client.Context(), &deal); err != nil {
+		t.Fatal(err)
+	}
 	client.Create(factories.EscrowHold.State(factories.UpfrontPaymentFor(deal, 5_000_000*100)))
 
 	client.ActingAs(&admin).Get("/admin").

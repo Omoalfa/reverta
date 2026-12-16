@@ -5,6 +5,7 @@ const tones: Record<string, string> = {
     verified: 'rv-badge-success',
     pending: 'rv-badge-warning',
     rejected: 'rv-badge-danger',
+    in_talks: 'rv-badge-info',
     in_deal: 'rv-badge-info',
     developed: 'rv-badge-primary',
 };

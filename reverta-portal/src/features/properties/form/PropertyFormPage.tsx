@@ -64,7 +64,9 @@ export function EditPropertyPage() {
           </Link>
         }
       >
-        {property.data.title} is in a deal, so its details are fixed for the length of the agreement.
+        {property.data.status === 'in_talks'
+          ? `You’ve accepted a proposal on ${property.data.title}, so its details are fixed while you settle the agreement.`
+          : `${property.data.title} is in a deal, so its details are fixed for the length of the agreement.`}
       </EmptyState>
     )
   }

@@ -9,7 +9,7 @@ import (
 	"app/policies"
 )
 
-// Store accepts a proposal, which opens the deal.
+// Store accepts a proposal, which opens talks on the agreement.
 func Store(r *web.Request) *web.Response {
 	proposal, err := proposals.FromRoute(r)
 	if err != nil {

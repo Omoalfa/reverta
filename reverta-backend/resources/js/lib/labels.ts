@@ -17,6 +17,7 @@ export const labels: Record<string, string> = {
     verified: 'Verified',
     rejected: 'Rejected',
     listed: 'Listed',
+    in_talks: 'In talks',
     in_deal: 'In deal',
     developed: 'Developed',
     handed_back: 'Handed back',

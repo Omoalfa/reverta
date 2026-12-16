@@ -8,6 +8,7 @@ import (
 
 	"app/handlers/acceptances"
 	"app/handlers/apitokens"
+	"app/handlers/cancellations"
 	"app/handlers/changerequests"
 	"app/handlers/me"
 	"app/handlers/notificationcounts"
@@ -55,4 +56,6 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/proposals/{proposal}/acceptance", acceptances.Store)
 	portal.Post("/proposals/{proposal}/rejection", rejections.Store)
 	portal.Post("/proposals/{proposal}/withdrawal", withdrawals.Store)
+
+	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
 }

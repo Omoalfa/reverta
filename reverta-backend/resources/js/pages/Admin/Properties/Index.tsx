@@ -28,7 +28,7 @@ interface Props {
 
 const selects: { name: Exclude<keyof Filters, 'min_sqm' | 'max_sqm'>; label: string; options: string[] }[] = [
     { name: 'title_status', label: 'Title', options: ['pending', 'verified', 'rejected'] },
-    { name: 'status', label: 'Listing', options: ['listed', 'in_deal', 'developed', 'handed_back'] },
+    { name: 'status', label: 'Listing', options: ['listed', 'in_talks', 'in_deal', 'developed', 'handed_back'] },
     { name: 'site_condition', label: 'On the site', options: ['bare_land', 'existing_building'] },
     { name: 'development_type', label: 'Wanted', options: ['new_build', 'renovation', 'rebuild'] },
     { name: 'intended_use', label: 'Use', options: ['residential', 'commercial', 'mixed_use', 'industrial'] },

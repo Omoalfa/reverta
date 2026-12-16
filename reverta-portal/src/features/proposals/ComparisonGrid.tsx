@@ -29,13 +29,15 @@ const rows: Row[] = [
 // One column per proposal and one row per term. The terms' names stay in view while the columns scroll.
 export function ComparisonGrid({ propertyId, proposals }: { propertyId: number; proposals: Proposal[] }) {
   const comparing = proposals.length > 1
+  const accepted = proposals.some((p) => p.status === 'accepted')
+  const waiting = proposals.filter((p) => p.status !== 'accepted').length
   const label = 'sticky left-0 z-10 w-28 min-w-28 border-r border-line bg-surface p-3 text-left align-top text-body-sm text-ink-muted sm:w-44 sm:min-w-44 sm:p-4'
   const cell = 'min-w-48 border-line p-3 align-top not-last:border-r sm:min-w-56 sm:p-4'
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-body-sm text-ink-muted">
-        <p className="rv-figure">{proposals.some((p) => p.status === 'accepted') ? 'The proposal you accepted' : plural(proposals.length, 'open proposal')}</p>
+        <p className="rv-figure">{accepted ? ['The proposal you accepted', waiting > 0 && `${waiting} on hold`].filter(Boolean).join(', ') : plural(waiting, 'open proposal')}</p>
         {comparing && (
           <p className="flex items-center gap-2">
             <BestDot />

@@ -36,7 +36,7 @@ func UpdateProperty(property *models.Property) auth.Ability[models.User] {
 			return auth.DenyAsNotFound()
 		}
 		if property.IsLocked() {
-			return auth.Deny("This property is in a deal and can no longer be edited.")
+			return auth.Deny("This listing is in talks or in a deal, so it can't be edited.")
 		}
 
 		return nil

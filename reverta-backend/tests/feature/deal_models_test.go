@@ -28,7 +28,7 @@ func TestDealLoadsWithPartiesAndMilestones(t *testing.T) {
 	if loaded.Owner.ID != proposal.Property.OwnerID || loaded.Developer.ID != proposal.DeveloperID {
 		t.Errorf("deal parties %d/%d do not match the proposal", loaded.OwnerID, loaded.DeveloperID)
 	}
-	if loaded.Status != models.DealActive {
+	if loaded.Status != models.DealAgreement {
 		t.Errorf("new deal status = %s, want active", loaded.Status)
 	}
 	if len(loaded.Milestones) != 3 {

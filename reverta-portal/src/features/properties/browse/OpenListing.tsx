@@ -35,7 +35,7 @@ export function OpenListing({ skeleton, children }: { skeleton: ReactNode; child
         }
       >
         {gone
-          ? 'It may be in a deal already, or its title may be back under review.'
+          ? 'The owner may have accepted a proposal, or its title may be back under review.'
           : 'Check your connection and try again.'}
       </EmptyState>
     )

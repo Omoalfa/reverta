@@ -49,14 +49,20 @@ export function ReceivedProposalPage() {
 
 function Standing({ proposal, property, developer }: { proposal: Proposal; property: Property; developer: string }) {
   if (isOpen(proposal) && !isOpenToDevelopers(property)) {
-    return <Notice tone="info">Your listing isn’t open to developers right now, so this proposal is on hold until the title is verified.</Notice>
+    return (
+      <Notice tone="info">
+        {property.status === 'in_talks'
+          ? 'On hold while you settle the agreement on the proposal you accepted. If those talks end, you can answer this one.'
+          : 'Your listing isn’t open to developers right now, so this proposal is on hold until the title is verified.'}
+      </Notice>
+    )
   }
 
   switch (proposal.status) {
     case 'changes_requested':
       return <Notice tone="info">You’ll get a notification when {developer} sends a new version. You can still accept these terms or turn them down.</Notice>
     case 'accepted':
-      return <Notice tone="success">You accepted this proposal, and the property is now in a deal.</Notice>
+      return <Notice tone="success">{property.status === 'in_talks' ? `You accepted this proposal. Nothing is binding until you and ${developer} sign the agreement.` : 'You accepted this proposal.'}</Notice>
     case 'rejected':
       return <Notice tone="info">You turned down this proposal. {proposal.reject_reason}</Notice>
     case 'withdrawn':
