@@ -1,15 +1,19 @@
 package feature_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
+	"strings"
 	"testing"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"app/database/factories"
+	"app/documents"
 	"app/models"
 	"app/tests"
 )
@@ -33,6 +37,10 @@ func openTalksOver18Months(t *testing.T, client *laraveltest.Client) (deal model
 		p.SiteCondition = models.ExistingBuilding
 		p.DevelopmentType = models.Rebuild
 		p.ExistingStructure = new("A bungalow.")
+		p.Address = new("27 Bodija Road")
+		p.State, p.City, p.Area = "Oyo", "Ibadan", "Bodija"
+		p.PlotSizeSqm = 1200
+		p.Documents = db.NewJSON([]models.File{{Type: models.Deed}, {Type: models.SurveyPlan}})
 	})
 	proposal := client.Create(factories.Proposal.For("property", property), func(p *models.Proposal) { p.ConstructionMonths = 18 })
 	owner = ownerOf(t, client, proposal)
@@ -66,12 +74,81 @@ func TestTalksStartFromAStandardDraft(t *testing.T) {
 			AssertJSONPath("agreement.milestones.4.name", "Ready for leasing").
 			AssertJSONPath("agreement.milestones.4.month", float64(18)).
 			AssertJSONMissingPath("agreement.checks").
-			AssertJSONPath("agreement.responsibilities.2.task", "Demolition and site clearance").
+			AssertJSONPath("agreement.responsibilities.2.task", "Demolish the existing building and clear the site").
 			AssertJSONPath("agreement.owner_agreed_at", nil).
 			AssertJSONPath("agreement.history.0.type", "drafted").
 			AssertJSONPath("agreement.history.0.by", nil)
 	}
 	client.ActingAs(&stranger).GetJSON(path).AssertNotFound()
+	client.ActingAs(&stranger).GetJSON(path + "/agreement/document").AssertNotFound()
+}
+
+func TestTheDeveloperCarriesEveryCostByDefault(t *testing.T) {
+	client := tests.New(t)
+	openTalksOver18Months(t, client)
+
+	agreement, err := model.Query[models.Agreement]().First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, responsibility := range agreement.Responsibilities.V {
+		tenancies := strings.Contains(responsibility.Task, "no tenancy")
+		if (responsibility.Party == models.PartyOwner) != tenancies {
+			t.Errorf("%q is given to the %s", responsibility.Task, responsibility.Party)
+		}
+	}
+}
+
+func TestTheDocumentIsWrittenFromTheDeal(t *testing.T) {
+	client := tests.New(t)
+	deal, owner, developer := openTalksOver18Months(t, client)
+	path := fmt.Sprintf("/api/v1/deals/%d/agreement", deal.ID)
+	write := func(change func(*models.Proposal)) string {
+		proposal, err := model.Find[models.Proposal](client.Context(), deal.ProposalID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		proposal.LeaseYears = 20
+		proposal.Units = db.NewJSON([]models.UnitGroup{{Type: "Studio flat", Count: 3}, {Type: "Shop", Count: 4}})
+		change(&proposal)
+		if err := model.Save(client.Context(), &proposal); err != nil {
+			t.Fatal(err)
+		}
+
+		document := client.ActingAs(developer).GetJSON(path + "/document").AssertOK().JSON[documents.Document]()
+		text, err := json.Marshal(document)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	client.ActingAs(owner).PutJSON(path, draft(client, map[string]any{"commencement_date": "2099-03-31"})).AssertOK()
+
+	full := write(func(p *models.Proposal) {
+		p.UpfrontPaymentKobo = 150_000_000
+		p.OwnerShareBps = 2550
+		p.OwnerUnits = db.NewJSON([]models.UnitGroup{{Type: "Shop", Count: 2}})
+	})
+	for _, want := range []string{
+		owner.Name, developer.Name, "31 March 2099", "ending on 30 March 2119", "by 30 September 2100 at the latest",
+		"27 Bodija Road, Bodija, Ibadan, Oyo State", "1,200 square metres", "Deed, Survey plan", "laws of Oyo State", "twenty (20) years", "eighteen (18) months", "demolish the existing building",
+		"One Million, Five Hundred Thousand Naira", "two (2) × Shop", "25.5% of all rent", "By 31 August 2099", "Security on site", "Both Parties",
+	} {
+		if !strings.Contains(full, want) {
+			t.Errorf("the document doesn't say %q", want)
+		}
+	}
+
+	bare := write(func(p *models.Proposal) {
+		p.UpfrontPaymentKobo = 0
+		p.OwnerShareBps = 0
+		p.OwnerUnits = db.NewJSON([]models.UnitGroup{})
+	})
+	for _, unwanted := range []string{"premium", "Premium", "Owner’s Units", "of all rent"} {
+		if strings.Contains(bare, unwanted) {
+			t.Errorf("the document mentions %q, which this deal doesn't have", unwanted)
+		}
+	}
 }
 
 func TestBothSidesSettleTheAgreement(t *testing.T) {

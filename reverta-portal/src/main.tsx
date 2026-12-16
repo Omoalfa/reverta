@@ -8,6 +8,9 @@ import { ApiError } from './api/client'
 import { LoginPage } from './features/auth/LoginPage'
 import { SignupPage } from './features/auth/SignupPage'
 import { RequireAuth, RequireGuest, RequireRole, RoleHome } from './features/auth/guards'
+import { AgreementPage } from './features/deals/AgreementPage'
+import { DocumentPage } from './features/deals/DocumentPage'
+import { EditAgreementPage } from './features/deals/EditAgreementPage'
 import { NotificationsPage } from './features/notifications/NotificationsPage'
 import { BrowsePage } from './features/properties/browse/BrowsePage'
 import { ListingPage } from './features/properties/browse/ListingPage'
@@ -46,6 +49,9 @@ const router = createBrowserRouter([
         element: <PortalShell />,
         children: [
           { path: '/notifications', element: <NotificationsPage />, handle: { title: 'Notifications' } },
+          { path: '/deals/:id', element: <AgreementPage />, handle: { title: 'Agreement' } },
+          { path: '/deals/:id/document', element: <DocumentPage />, handle: { title: 'Full agreement' } },
+          { path: '/deals/:id/edit', element: <EditAgreementPage />, handle: { title: 'Edit agreement' } },
           {
             path: '/owner',
             element: <RequireRole role="landowner" />,

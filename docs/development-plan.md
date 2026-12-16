@@ -22,6 +22,8 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
    5. The developer's confirmation releases the money, turns down the other proposals, creates the milestones and makes the deal binding. Signing grants the handover, which takes effect on the commencement date.
    6. Either side can end talks before both have confirmed: the escrow is refunded and the listing reopens.
 
+   **The document (17 Dec 2026).** `documents.Agreement` writes it out from the deal, adapted from a lawyer's agreement for a real one-off deal. By default the developer carries every cost and task: the development, approvals, construction, defects, taxes and maintenance. The owner's only default duty is the one on tenancies. Where the two sides give a responsibility to the owner in Schedule 3, the schedule prevails over the clauses. Everything the platform holds is filled in: names, street address, plot, title documents, commencement, completion and expiry dates, money, units, milestones. The lease ends the day before its anniversary. Lawyers will replace this wording later.
+
    There are no checks to confirm on the platform before signing (17 Dec 2026): signing shows that both sides have done their due diligence, such as the inspection. The owner's duty is that no tenancy, with the notice period the law requires, runs past the commencement date. The owner doesn't have to enforce an eviction. What the agreement says about anyone still in the building after that date needs a lawyer's wording.
 
    This replaces the separate release confirmations for the upfront payment in decision 3. The fixed wording (default, force majeure, disputes, reversion) is a placeholder until a lawyer approves it.
@@ -113,7 +115,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | --- | --- | --- |
 | users | name, email, phone, password, role (`landowner`/`developer`/`admin`) | unique email; admins seeded only |
 | api_tokens | user_id, token_hash, name, last_used_at, expires_at | unique token_hash; pruned daily |
-| properties | owner_id, title, state, city, area, plot_size_sqm, intended_use, site_condition (`bare_land`/`existing_building`), development_type (`new_build`; or `renovation`/`rebuild` on an existing building, the owner's choice), existing_structure (nullable text), description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_talks`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
+| properties | owner_id, title, state, city, area, address (nullable; street and number, shown only to the owner, admins and, in the agreement, both sides), plot_size_sqm, intended_use, site_condition (`bare_land`/`existing_building`), development_type (`new_build`; or `renovation`/`rebuild` on an existing building, the owner's choice), existing_structure (nullable text), description, desired_terms, title_status (`pending`/`verified`/`rejected`), title_note, title_reviewed_by/at, status (`listed`/`in_talks`/`in_deal`/`developed`/`handed_back`), photos and documents (jsonb `[]File`) | index (status, title_status, state, city) |
 | proposals | property_id, developer_id, lease_years, development_plan, units (jsonb `[{type, count}]`), owner_units (same shape, the owner's part of them), floors (1 = bungalow), construction_months, upfront_payment_kobo, owner_share_bps, status (`pending`/`accepted`/`rejected`/`withdrawn`), reject_reason | **partial unique** (property_id, developer_id) WHERE status='pending' |
 | deals | proposal_id, property_id, owner_id, developer_id, status (`agreement`/`cancelled`/`active`/`construction`/`leasing`/`handed_over`), lease_start, lease_end, handed_over_at, documents (jsonb `[]File`) | unique proposal_id; partial unique property_id WHERE status not in ('handed_over', 'cancelled') |
 | agreements | deal_id, commencement_date (nullable), milestones (jsonb `[{name, month}]`, months after commencement), responsibilities (jsonb `[{task, party}]`, party `owner`/`developer`/`both`), version, history (jsonb), owner_agreed_at, developer_agreed_at | unique deal_id. Either side may revise; a new version clears the other side's agreement |
@@ -160,6 +162,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | POST /properties/:id/proposals; GET /proposals | dev | `proposals` | PP-1, PP-2 |
 | POST /proposals/:id/acceptance, /rejection, /withdrawal | owner / owner / dev | `acceptances`, `rejections`, `withdrawals` | PP-2, 4, 5 |
 | PUT /deals/:id/agreement; POST /deals/:id/agreement/approval | parties, during talks | `agreements`, `agreementapprovals` | decision 7 |
+| GET /deals/:id/agreement/document | parties | `agreementdocuments` | decision 7 |
 | POST /deals/:id/cancellation | parties, before both sign | `cancellations` | decision 7 |
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
@@ -195,7 +198,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
   - Public: `/login`, `/signup` (role picker cards, +234 phone), `/forgot-password`, `/reset-password`.
   - Landowner: `/owner`, `/owner/properties`, `/owner/properties/new`, `/owner/properties/:id/edit` (stepped form), `/owner/properties/:id/proposals` (comparison grid).
   - Developer: `/dev`, `/dev/properties` (filters, verified-only on), `/dev/properties/:id`, `/dev/properties/:id/propose` (live summary panel), `/dev/proposals`.
-  - Shared: `/deals`, `/deals/:id` + tabs `milestones`, `escrow`, `documents`, `lease` (nested routes under `DealLayout`), `/notifications`.
+  - Shared: `/deals`, `/deals/:id` + tabs `milestones`, `escrow`, `documents`, `lease` (nested routes under `DealLayout`), `/notifications`. During talks `/deals/:id` is the agreement, and `/deals/:id/edit` sends a new version of it, and `/deals/:id/document` is the full text to read and print.
 - **Polish targets:**
   - ComparisonGrid and the deal room.
   - Skeletons and empty states for every list, the locked-property state, and the escrow states (awaiting deposit, held with who has confirmed, released).

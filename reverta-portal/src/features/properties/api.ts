@@ -9,6 +9,7 @@ export type PropertyInput = Pick<
   | 'state'
   | 'city'
   | 'area'
+  | 'address'
   | 'plot_size_sqm'
   | 'intended_use'
   | 'site_condition'

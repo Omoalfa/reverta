@@ -31,7 +31,7 @@ export function Location({ property }: { property: Property }) {
   return (
     <p className="flex items-center gap-1 text-body-sm text-ink-muted">
       <MapPin size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-      {property.area}, {property.city}, {property.state}
+      <span className="min-w-0 wrap-anywhere">{[property.address, property.area, property.city, property.state].filter(Boolean).join(', ')}</span>
     </p>
   )
 }

@@ -2,9 +2,11 @@
 @import './styles/tokens.css';
 @import './styles/components.css' layer(components);
 
-/* Follow the OS theme unless a page pins one with data-theme. */
-@media (prefers-color-scheme: dark) {
+/* Follow the OS theme unless a page pins one with data-theme. Paper is always light. */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    /* The browser's own parts too: date pickers, dropdowns, scrollbars. */
+    color-scheme: dark;
     --bg: #0f1513;
     --surface: #17201d;
     --line: #2a3531;
@@ -116,4 +118,14 @@
 @utility text-figure {
   font: var(--text-figure);
   font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    margin: 20mm;
+  }
+
+  body {
+    background: none;
+  }
 }

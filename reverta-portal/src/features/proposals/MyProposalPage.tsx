@@ -8,6 +8,7 @@ import { Notice } from '../../components/Notice'
 import { formatDate } from '../../lib/format'
 import { isOpenToDevelopers } from '../properties/property'
 import { Location } from '../properties/PropertySummary'
+import { AgreementLink } from './AgreementLink'
 import { useWithdrawProposal } from './api'
 import { LoadedProposal } from './LoadedProposal'
 import { OwnerNotes } from './OwnerNotes'
@@ -33,7 +34,9 @@ function MyProposal({ proposal, property }: { proposal: Proposal; property: Prop
       title={property.title}
       subtitle={<Location property={property} />}
       actions={
-        isOpen(proposal) && (
+        proposal.status === 'accepted' ? (
+          <AgreementLink proposal={proposal} />
+        ) : isOpen(proposal) && (
           <>
             <Withdraw proposal={proposal} />
             {listed && (

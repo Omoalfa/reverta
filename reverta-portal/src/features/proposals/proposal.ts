@@ -1,4 +1,5 @@
 import type { Proposal, ProposalTerms, UnitGroup } from '../../api/types'
+import type { Change } from '../../components/ChangeList'
 import { formatFloors, formatNaira, formatNumber, formatShare, plural } from '../../lib/format'
 
 // Which side of the proposal is reading.
@@ -56,8 +57,6 @@ export function ownerReturn({ owner_units, owner_share_bps }: Pick<ProposalTerms
 
   return [units && plural(units, 'unit'), owner_share_bps && `${formatShare(owner_share_bps)} of rent`].filter(Boolean).join(' and ') || undefined
 }
-
-export type Change = { name: string; from?: string; to?: string }
 
 // The terms that differ, in words. Terms still missing from a half-filled form are left out. A changed plan is
 // named without its text, which is too long to set side by side.

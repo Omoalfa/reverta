@@ -142,6 +142,8 @@ type ProposalView struct {
 	models.Proposal
 	Property  *properties.PropertyView `json:"property,omitempty"`
 	Developer *DeveloperName           `json:"developer,omitempty"`
+	// DealID is set once the proposal has been accepted.
+	DealID int64 `json:"deal_id,omitzero"`
 }
 
 type DeveloperName struct {
@@ -165,7 +167,7 @@ func Index(r *web.Request) *web.Response {
 
 	page, err := model.Query[models.Proposal]().
 		WhereEq("developer_id", models.CurrentUser(r).ID).
-		With("property", "developer").
+		With("property", "developer", "deal").
 		Latest("created_at").
 		OrderByDesc("id").
 		Paginate(r, r.Page(20))
@@ -262,7 +264,7 @@ func FromRoute(r *web.Request) (models.Proposal, error) {
 		return proposal, err
 	}
 
-	return model.Query[models.Proposal]().With("property", "developer").Find(r, proposal.ID)
+	return model.Query[models.Proposal]().With("property", "developer", "deal").Find(r, proposal.ID)
 }
 
 // Conflict turns an action's refusal into a 409 that says what to do. Other errors pass through.
@@ -287,6 +289,9 @@ func present(r *web.Request, proposal models.Proposal) (ProposalView, error) {
 
 	view := WithDeveloper(proposal)
 	view.Property = &property
+	if proposal.Deal != nil {
+		view.DealID = proposal.Deal.ID
+	}
 
 	return view, err
 }

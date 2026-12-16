@@ -2,14 +2,13 @@ import type { UseMutationResult } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { fieldErrors } from '../../api/client'
-import type { Proposal } from '../../api/types'
 import { TextArea } from '../../components/Field'
 import { FormError } from '../../components/FormError'
 import { Modal } from '../../components/Modal'
 
 export type Answer = { version: number; note: string }
 
-// The owner's words to the developer, sent with their answer to one version of a proposal. `version` is set
+// Words to the other side, sent with an answer to one version of a proposal or an agreement. `version` is set
 // while the dialog is open. What was typed is kept if the dialog is closed or the answer refused.
 export function NoteDialog({
   title,
@@ -26,7 +25,7 @@ export function NoteDialog({
   title: string
   version: number | null
   onClose: () => void
-  answer: UseMutationResult<Proposal, Error, Answer>
+  answer: UseMutationResult<unknown, Error, Answer>
   label: string
   placeholder: string
   hint: string

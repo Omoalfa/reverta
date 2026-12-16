@@ -18,6 +18,7 @@ type PropertyForm struct {
 	State             string                 `json:"state"`
 	City              string                 `json:"city"`
 	Area              string                 `json:"area"`
+	Address           string                 `json:"address"`
 	PlotSizeSqm       int64                  `json:"plot_size_sqm"`
 	IntendedUse       models.IntendedUse     `json:"intended_use"`
 	SiteCondition     models.SiteCondition   `json:"site_condition"`
@@ -35,6 +36,7 @@ func (f *PropertyForm) Rules() validation.Rules {
 		rule.Field(&f.State, rule.Required, rule.In(models.NigerianStates...)),
 		rule.Field(&f.City, rule.Required, rule.Max(100)),
 		rule.Field(&f.Area, rule.Required, rule.Max(100)),
+		rule.Field(&f.Address, rule.Required, rule.Max(255)),
 		rule.Field(&f.PlotSizeSqm, rule.Required, rule.Min(1), rule.Max(10_000_000)),
 		rule.Field(&f.IntendedUse, rule.Required, rule.In(models.Residential, models.Commercial, models.MixedUse, models.Industrial)),
 		rule.Field(&f.SiteCondition, rule.Required, rule.In(models.BareLand, models.ExistingBuilding)),
@@ -50,6 +52,7 @@ func (f *PropertyForm) fill(property *models.Property) {
 	property.State = f.State
 	property.City = f.City
 	property.Area = f.Area
+	property.Address = &f.Address
 	property.PlotSizeSqm = f.PlotSizeSqm
 	property.IntendedUse = f.IntendedUse
 	property.SiteCondition = f.SiteCondition
@@ -161,6 +164,20 @@ func Show(r *web.Request) *web.Response {
 			view.MyProposal = &mine[0]
 		}
 	}
+	if property.IsLocked() {
+		deals, err := model.Query[models.Deal]().
+			WhereEq("property_id", property.ID).
+			Where("status", "<>", models.DealCancelled).
+			OrderByDesc("id").
+			Limit(1).
+			Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if len(deals) > 0 {
+			view.DealID = deals[0].ID
+		}
+	}
 
 	return web.JSON(view)
 }
@@ -180,8 +197,10 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	// The title was checked against the old location and size, so changing them sends it back for review.
+	// Adding the address to a listing that never had one does not.
 	relocated := form.State != property.State || form.City != property.City ||
-		form.Area != property.Area || form.PlotSizeSqm != property.PlotSizeSqm
+		form.Area != property.Area || form.PlotSizeSqm != property.PlotSizeSqm ||
+		property.Address != nil && form.Address != *property.Address
 	if relocated && property.TitleStatus != models.TitlePending {
 		property.TitleStatus = models.TitlePending
 		property.TitleNote = nil

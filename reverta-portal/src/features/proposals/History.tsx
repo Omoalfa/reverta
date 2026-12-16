@@ -1,7 +1,7 @@
 import { Check, FilePen, MessageSquareText, Send, Undo2, X, type LucideIcon } from 'lucide-react'
 
 import type { Proposal, ProposalEvent } from '../../api/types'
-import { formatDate } from '../../lib/format'
+import { Timeline } from '../../components/Timeline'
 import { Changes } from './Changes'
 import type { Viewer } from './proposal'
 import { TermsList } from './TermsList'
@@ -41,38 +41,23 @@ export function History({ proposal, viewer }: { proposal: Proposal; viewer: View
   return (
     <section className="flex flex-col gap-4">
       <h3 className="text-h4">History</h3>
-      <ol className="flex flex-col">
-        {history
-          .map((event, i) => ({ event, before: history.slice(0, i).findLast((earlier) => earlier.terms)?.terms }))
-          .reverse()
-          .map(({ event, before }, i) => {
-            const Icon = icons[event.type]
-            return (
-              <li key={history.length - i} className="group relative flex gap-4 pb-6 last:pb-0">
-                <span aria-hidden="true" className="absolute top-10 bottom-0 left-5 w-px bg-line group-last:hidden" />
-                <span
-                  aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center rounded-pill bg-primary-soft text-primary"
-                >
-                  <Icon size={20} strokeWidth={1.5} />
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
-                  <div>
-                    <p className="text-label">{describe(event, owner, developer)}</p>
-                    <time dateTime={event.at} className="text-body-sm text-ink-muted">
-                      {formatDate(event.at)}
-                    </time>
-                  </div>
-                  {event.note && (
-                    <blockquote className="border-l-2 border-line pl-3 text-body whitespace-pre-line wrap-anywhere">{event.note}</blockquote>
-                  )}
-                  {event.terms && before && <Changes before={before} after={event.terms} />}
-                  {event.terms && event.version !== proposal.version && <PastVersion event={event} viewer={viewer} />}
-                </div>
-              </li>
-            )
-          })}
-      </ol>
+      <Timeline
+        steps={history.map((event, i) => {
+          const before = history.slice(0, i).findLast((earlier) => earlier.terms)?.terms
+          return {
+            icon: icons[event.type],
+            title: describe(event, owner, developer),
+            at: event.at,
+            note: event.note,
+            detail: event.terms && (
+              <>
+                {before && <Changes before={before} after={event.terms} />}
+                {event.version !== proposal.version && <PastVersion event={event} viewer={viewer} />}
+              </>
+            ),
+          }
+        })}
+      />
     </section>
   )
 }

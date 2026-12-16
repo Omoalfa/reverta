@@ -61,6 +61,8 @@ export default function Show({ property, owner }: Props) {
                     <section className="rv-card flex flex-col gap-3">
                         <h2 className="font-medium">Property</h2>
                         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                            <dt className="text-ink-muted">Address</dt>
+                            <dd>{property.address ?? 'Not given yet'}</dd>
                             <dt className="text-ink-muted">Plot size</dt>
                             <dd className="rv-figure">{property.plot_size_sqm.toLocaleString('en-NG')} m²</dd>
                             <dt className="text-ink-muted">Use</dt>

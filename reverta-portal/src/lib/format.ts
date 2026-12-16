@@ -36,6 +36,11 @@ export function formatDate(iso: string) {
   return dateFormat.format(new Date(iso))
 }
 
+// A calendar day, YYYY-MM-DD, with no time or time zone to shift it.
+export function formatDay(day: string) {
+  return dateFormat.format(new Date(`${day}T00:00`))
+}
+
 // "Just now", "5 min ago", "3 h ago", "Yesterday", then the date.
 export function timeAgo(iso: string, now = Date.now()) {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000)

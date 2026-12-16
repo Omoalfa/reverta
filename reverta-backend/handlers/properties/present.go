@@ -18,16 +18,19 @@ type FileLink struct {
 	URL string `json:"url"`
 }
 
-// PropertyView is a property with links to its files. Title documents and the reviewer's note go only to the
+// PropertyView is a property with links to its files. The street address, title documents and the reviewer's note go only to the
 // owner and admins; developers learn which kinds of document were checked, not what they say.
 type PropertyView struct {
 	models.Property
+	Address   *string    `json:"address,omitempty"`
 	Photos    []FileLink `json:"photos"`
 	Documents []FileLink `json:"documents,omitempty"`
 	// DocumentTypes are the kinds of title document on file, each once.
 	DocumentTypes []string `json:"document_types"`
 	// MyProposal is the developer's own open proposal, on a single listing.
 	MyProposal *models.Proposal `json:"my_proposal,omitempty"`
+	// DealID is the deal the property is in, or in talks for, on the owner's own page.
+	DealID int64 `json:"deal_id,omitzero"`
 }
 
 func Present(r *web.Request, property models.Property) (PropertyView, error) {
@@ -52,6 +55,7 @@ func Present(r *web.Request, property models.Property) (PropertyView, error) {
 		return view, nil
 	}
 
+	view.Address = property.Address
 	view.Documents = []FileLink{}
 	for _, document := range property.Documents.V {
 		link, err := storage.Use("local").TemporaryURL(r, document.Path(), DocumentLinkLifetime)

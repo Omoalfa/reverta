@@ -100,3 +100,15 @@ func TestOnlyTheTwoSidesEndTalks(t *testing.T) {
 		AssertNotFound()
 	client.AssertDatabaseHas("deals", map[string]any{"id": deal.ID, "status": models.DealAgreement})
 }
+
+func TestBothSidesFindTheirWayToTheDeal(t *testing.T) {
+	client := tests.New(t)
+	deal, accepted, waiting := openTalks(t, client)
+
+	client.ActingAs(ownerOf(t, client, accepted)).GetJSON(fmt.Sprintf("/api/v1/properties/%d", deal.PropertyID)).
+		AssertJSONPath("deal_id", float64(deal.ID))
+	client.ActingAs(accepted.Developer).GetJSON(fmt.Sprintf("/api/v1/proposals/%d", accepted.ID)).
+		AssertJSONPath("deal_id", float64(deal.ID))
+	client.ActingAs(waiting.Developer).GetJSON(fmt.Sprintf("/api/v1/proposals/%d", waiting.ID)).
+		AssertJSONMissingPath("deal_id")
+}

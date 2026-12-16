@@ -31,7 +31,7 @@ export function PortalShell() {
   const items = navigation[user.role]
 
   return (
-    <div className="min-h-svh md:grid md:grid-cols-[240px_1fr]">
+    <div className="min-h-svh md:grid md:grid-cols-[240px_1fr] print:block">
       <ScrollRestoration />
       <a
         href="#content"
@@ -40,7 +40,7 @@ export function PortalShell() {
         Skip to content
       </a>
 
-      <aside className="sticky top-0 hidden h-svh flex-col gap-8 border-r border-line bg-surface px-4 py-6 md:flex">
+      <aside className="sticky top-0 hidden h-svh flex-col gap-8 border-r border-line bg-surface px-4 py-6 md:flex print:hidden">
         <div className="px-3">
           <Logo className="w-32" />
         </div>
@@ -59,7 +59,7 @@ export function PortalShell() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur print:hidden">
           <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-4 md:px-8">
             <img src={markUrl} alt="" className="size-8 md:hidden" />
             <h1 className="min-w-0 flex-1 truncate text-h4 md:text-h3">{title}</h1>
@@ -68,14 +68,14 @@ export function PortalShell() {
           </div>
         </header>
 
-        <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-12">
+        <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-12 print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
       >
         {items.map(({ label, to, icon: Icon }) => (
           <NavLink

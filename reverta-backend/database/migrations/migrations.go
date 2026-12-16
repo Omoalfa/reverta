@@ -25,4 +25,5 @@ var All = []db.Migration{
 	{Name: "2026_12_16_150000_add_agreement_stage_to_deals_table", Run: addAgreementStageToDealsTable},
 	{Name: "2026_12_17_090000_create_agreements_table", Run: createAgreementsTable},
 	{Name: "2026_12_17_110000_drop_checks_from_agreements_table", Run: dropChecksFromAgreementsTable},
+	{Name: "2026_12_17_130000_add_address_to_properties_table", Run: addAddressToPropertiesTable},
 }

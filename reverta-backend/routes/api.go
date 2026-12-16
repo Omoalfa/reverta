@@ -8,6 +8,7 @@ import (
 
 	"app/handlers/acceptances"
 	"app/handlers/agreementapprovals"
+	"app/handlers/agreementdocuments"
 	"app/handlers/agreements"
 	"app/handlers/apitokens"
 	"app/handlers/cancellations"
@@ -62,6 +63,7 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	portal.Get("/deals/{deal}", deals.Show)
 	portal.Put("/deals/{deal}/agreement", agreements.Update)
+	portal.Get("/deals/{deal}/agreement/document", agreementdocuments.Show)
 	portal.Post("/deals/{deal}/agreement/approval", agreementapprovals.Store)
 	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
 }

@@ -30,6 +30,7 @@ export interface Property {
     state: string;
     city: string;
     area: string;
+    address?: string;
     plot_size_sqm: number;
     intended_use: string;
     site_condition: string;

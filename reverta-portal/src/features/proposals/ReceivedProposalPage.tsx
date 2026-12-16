@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { Property, Proposal } from '../../api/types'
 import { Notice } from '../../components/Notice'
 import { isOpenToDevelopers } from '../properties/property'
+import { AgreementLink } from './AgreementLink'
 import { AnswerProposal } from './AnswerProposal'
 import { LoadedProposal } from './LoadedProposal'
 import { OwnerNotes } from './OwnerNotes'
@@ -33,7 +34,13 @@ export function ReceivedProposalPage() {
                 </Link>
               </p>
             }
-            actions={isOpen(proposal) && listed && <AnswerProposal proposal={proposal} developer={developer} />}
+            actions={
+              proposal.status === 'accepted' ? (
+                <AgreementLink proposal={proposal} />
+              ) : (
+                isOpen(proposal) && listed && <AnswerProposal proposal={proposal} developer={developer} />
+              )
+            }
             notice={
               <>
                 <OwnerNotes proposal={proposal} viewer="owner" />

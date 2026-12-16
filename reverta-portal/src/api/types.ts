@@ -44,6 +44,8 @@ export type Property = {
   state: string
   city: string
   area: string
+  /** Street and number. Only the owner gets it here; both sides of a deal read it in the agreement. */
+  address?: string
   plot_size_sqm: number
   intended_use: string
   site_condition: 'bare_land' | 'existing_building'
@@ -60,6 +62,8 @@ export type Property = {
   document_types: string[]
   proposals_count?: number
   my_proposal?: Proposal
+  /** The deal it's in, or in talks for. Only on a single listing. */
+  deal_id?: number
   created_at: string
   updated_at: string
 }
@@ -89,7 +93,9 @@ export type Proposal = ProposalTerms & {
   reject_reason: string | null
   version: number
   history: ProposalEvent[]
-  developer?: { id: number; name: string }
+  developer?: Person
+  /** Set once it has been accepted. */
+  deal_id?: number
   property?: Property
   created_at: string
   updated_at: string
@@ -103,6 +109,64 @@ export type ProposalEvent = {
   /** Set when the owner asked for changes, or gave a reason for saying no. */
   note?: string
   at: string
+}
+
+export type Person = { id: number; name: string }
+
+export type Party = 'owner' | 'developer' | 'both'
+
+/** What the two sides settle between them. Everything else comes from the accepted proposal. */
+export type AgreementTerms = {
+  /** When the lease starts and the developer takes over, as YYYY-MM-DD. Null until a side proposes one. */
+  commencement_date: string | null
+  /** Each falls due a number of months after the commencement date. */
+  milestones: { name: string; month: number }[]
+  responsibilities: { task: string; party: Party }[]
+}
+
+export type Agreement = AgreementTerms & {
+  id: number
+  version: number
+  history: AgreementEvent[]
+  /** When each side agreed to the current version. */
+  owner_agreed_at: string | null
+  developer_agreed_at: string | null
+}
+
+export type AgreementEvent = {
+  type: 'drafted' | 'revised' | 'agreed'
+  /** The user who did it. Null for Reverta's first draft. */
+  by: number | null
+  version: number
+  terms?: AgreementTerms
+  note?: string
+  at: string
+}
+
+/** The agreement written out. Clauses and their paragraphs are numbered by their place. */
+export type AgreementDocument = {
+  title: string
+  property: string
+  owner: string
+  developer: string
+  recitals: string[]
+  clauses: { title: string; paragraphs: { text: string; points?: string[] }[] }[]
+  schedules: { title: string; rows: { name: string; value: string }[] }[]
+}
+
+export type Deal = {
+  id: number
+  proposal_id: number
+  property_id: number
+  owner_id: number
+  developer_id: number
+  /** Binding from active on. */
+  status: 'agreement' | 'cancelled' | 'active' | 'construction' | 'leasing' | 'handed_over'
+  proposal: Proposal
+  property: Property
+  owner: Person
+  developer: Person
+  agreement: Agreement
 }
 
 export type Notification = {

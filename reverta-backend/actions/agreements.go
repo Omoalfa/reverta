@@ -32,32 +32,43 @@ func draftAgreement(ctx context.Context, deal models.Deal, property models.Prope
 		milestones[i] = models.PlannedMilestone{Name: name, Month: (proposal.ConstructionMonths*int64(i+1) + stages - 1) / stages}
 	}
 
-	var responsibilities []models.Responsibility
-	if property.SiteCondition == models.ExistingBuilding {
-		responsibilities = append(responsibilities, models.Responsibility{
-			Task: "Make sure no tenancy, with its notice period, runs past the commencement date", Party: models.PartyOwner,
-		})
-	}
-	responsibilities = append(responsibilities, models.Responsibility{Task: "Building approvals and permits", Party: models.PartyDeveloper})
-	if property.DevelopmentType == models.Rebuild {
-		responsibilities = append(responsibilities, models.Responsibility{Task: "Demolition and site clearance", Party: models.PartyDeveloper})
-	}
-	responsibilities = append(responsibilities,
-		models.Responsibility{Task: "Taxes, levies and charges on construction and letting", Party: models.PartyDeveloper},
-		models.Responsibility{Task: "Repairs and upkeep of the building during the lease", Party: models.PartyDeveloper},
-	)
-	if len(proposal.OwnerUnits.V) > 0 {
-		responsibilities = append(responsibilities, models.Responsibility{Task: "Repairs inside the owner's units", Party: models.PartyOwner})
-	}
-
 	terms := models.AgreementTerms{
 		Milestones:       db.NewJSON(milestones),
-		Responsibilities: db.NewJSON(responsibilities),
+		Responsibilities: db.NewJSON(defaultResponsibilities(property)),
 	}
 	agreement := models.Agreement{DealID: deal.ID, AgreementTerms: terms, Version: 1}
 	agreement.Record(date.Now(ctx), models.AgreementEvent{Type: models.AgreementEventDrafted, Terms: &terms})
 
 	return agreement
+}
+
+// defaultResponsibilities give the developer every cost and task of the development, as the agreement's own clauses do. The
+// owner's only one is to have the property free in time.
+func defaultResponsibilities(property models.Property) []models.Responsibility {
+	tasks := []string{
+		"Pay all costs of the development, including labour, materials, professional fees and supervision",
+		"Obtain and pay for all building approvals and permits",
+	}
+	if property.DevelopmentType == models.Rebuild {
+		tasks = append(tasks, "Demolish the existing building and clear the site")
+	}
+	tasks = append(tasks,
+		"Put right any defects found when the finished building is inspected",
+		"Pay all taxes, levies and charges on the construction, letting and running of the building",
+		"Repair and maintain the building and its common areas throughout the lease",
+	)
+
+	responsibilities := make([]models.Responsibility, len(tasks))
+	for i, task := range tasks {
+		responsibilities[i] = models.Responsibility{Task: task, Party: models.PartyDeveloper}
+	}
+	if property.SiteCondition == models.ExistingBuilding {
+		responsibilities = append(responsibilities, models.Responsibility{
+			Task: "Make sure no tenancy, with its notice period, runs past the commencement date", Party: models.PartyOwner,
+		})
+	}
+
+	return responsibilities
 }
 
 // ReviseAgreement puts forward a new version of the agreement. Its author agrees to it by sending it, and the other

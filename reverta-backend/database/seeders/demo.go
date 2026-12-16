@@ -55,6 +55,7 @@ func demo(ctx context.Context) error {
 		{
 			fill: func(p *models.Property) {
 				p.Title, p.State, p.City, p.Area = "Corner plot off Admiralty Way", "Lagos", "Lagos", "Lekki Phase 1"
+				p.Address = new("Plot 14, Admiralty Way")
 				p.PlotSizeSqm = 900
 				p.IntendedUse = models.Residential
 			},
@@ -65,6 +66,7 @@ func demo(ctx context.Context) error {
 			states: []func(*factory.Faker, *models.Property){factories.WithBuilding(models.Rebuild)},
 			fill: func(p *models.Property) {
 				p.Title, p.State, p.City, p.Area = "Old bungalow on Bodija Road", "Oyo", "Ibadan", "Bodija"
+				p.Address = new("27 Bodija Road")
 				p.PlotSizeSqm = 1200
 				p.IntendedUse = models.MixedUse
 			},
@@ -75,6 +77,7 @@ func demo(ctx context.Context) error {
 			states: []func(*factory.Faker, *models.Property){factories.WithBuilding(models.Renovation), factories.TitleVerified},
 			fill: func(p *models.Property) {
 				p.Title, p.State, p.City, p.Area = "Office block in Wuse 2", "FCT", "Abuja", "Wuse 2"
+				p.Address = new("8 Aminu Kano Crescent")
 				p.PlotSizeSqm = 1500
 				p.IntendedUse = models.Commercial
 			},

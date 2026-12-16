@@ -83,6 +83,7 @@ type Proposal struct {
 
 	Property  *Property `json:"property,omitzero" model:"belongs_to"`
 	Developer *User     `json:"developer,omitzero" model:"belongs_to"`
+	Deal      *Deal     `json:"-" model:"has_one"`
 }
 
 // IsOpen reports whether the owner and developer are still talking.

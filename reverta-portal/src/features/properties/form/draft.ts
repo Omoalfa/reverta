@@ -13,6 +13,7 @@ export type Draft = {
   state: string
   city: string
   area: string
+  address: string
   desired_terms: string
 }
 
@@ -29,6 +30,7 @@ export const emptyDraft: Draft = {
   state: '',
   city: '',
   area: '',
+  address: '',
   desired_terms: '',
 }
 
@@ -44,6 +46,7 @@ export function fromProperty(property: Property): Draft {
     state: property.state,
     city: property.city,
     area: property.area,
+    address: property.address ?? '',
     desired_terms: property.desired_terms ?? '',
   }
 }
@@ -62,16 +65,17 @@ export function toInput(draft: Draft): PropertyInput {
     state: draft.state,
     city: draft.city.trim(),
     area: draft.area.trim(),
+    address: draft.address.trim(),
     desired_terms: draft.desired_terms.trim() || null,
   }
 }
 
-export const limits = { title: 255, existing_structure: 5000, description: 5000, city: 100, area: 100, desired_terms: 2000 }
+export const limits = { title: 255, existing_structure: 5000, description: 5000, city: 100, area: 100, address: 255, desired_terms: 2000 }
 
 // The steps the listing's own fields live on, in order. Photos and documents follow once it is saved.
 export const fieldSteps = {
   details: ['title', 'site_condition', 'development_type', 'existing_structure', 'intended_use', 'plot_size_sqm', 'description'],
-  location: ['state', 'city', 'area'],
+  location: ['state', 'city', 'area', 'address'],
   terms: ['desired_terms'],
 } satisfies Record<string, (keyof Draft)[]>
 
@@ -99,6 +103,7 @@ export function check(step: FieldStep, draft: Draft): Errors {
     need('state', 'Choose a state.')
     need('city', 'Enter the city or town.')
     need('area', 'Enter the area or neighbourhood.')
+    need('address', 'Enter the street address. It goes into the agreement.')
   }
 
   return errors

@@ -122,6 +122,8 @@ const typeIcons: Record<string, { icon: typeof Bell; tone: string }> = {
   proposal_revised: { icon: FilePen, tone: 'bg-primary-soft text-primary' },
   proposal_accepted: { icon: Handshake, tone: 'bg-success-soft text-success' },
   proposal_rejected: { icon: CircleAlert, tone: 'bg-danger-soft text-danger' },
+  agreement_revised: { icon: FilePen, tone: 'bg-primary-soft text-primary' },
+  agreement_agreed: { icon: Handshake, tone: 'bg-success-soft text-success' },
   talks_ended: { icon: CircleAlert, tone: 'bg-warning-soft text-warning' },
   proposal_changes_requested: { icon: MessageSquareText, tone: 'bg-warning-soft text-warning' },
 }

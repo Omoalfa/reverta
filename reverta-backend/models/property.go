@@ -61,12 +61,15 @@ const (
 )
 
 type Property struct {
-	ID              int64           `json:"id"`
-	OwnerID         int64           `json:"owner_id"`
-	Title           string          `json:"title"`
-	State           string          `json:"state"`
-	City            string          `json:"city"`
-	Area            string          `json:"area"`
+	ID      int64  `json:"id"`
+	OwnerID int64  `json:"owner_id"`
+	Title   string `json:"title"`
+	State   string `json:"state"`
+	City    string `json:"city"`
+	Area    string `json:"area"`
+	// Address is the street and number. It stays private until a deal: PropertyView shows it to the owner and admins,
+	// and the agreement to both sides. Nil on listings from before it was asked for.
+	Address         *string         `json:"-"`
 	PlotSizeSqm     int64           `json:"plot_size_sqm"`
 	IntendedUse     IntendedUse     `json:"intended_use"`
 	SiteCondition   SiteCondition   `json:"site_condition"`

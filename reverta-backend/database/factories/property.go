@@ -32,6 +32,7 @@ var Property = factory.New(func(fake *factory.Faker) models.Property {
 		State:           place.state,
 		City:            place.city,
 		Area:            place.area,
+		Address:         new(fmt.Sprintf("%d Unity Close", fake.Number(1, 99))),
 		PlotSizeSqm:     int64(fake.Number(300, 5000)),
 		IntendedUse:     use,
 		SiteCondition:   models.BareLand,

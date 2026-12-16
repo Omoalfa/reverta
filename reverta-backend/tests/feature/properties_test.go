@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
 	"app/database/factories"
 	"app/models"
@@ -17,6 +18,7 @@ func listing(overrides map[string]any) map[string]any {
 		"state":            "Lagos",
 		"city":             "Lagos",
 		"area":             "Lekki Phase 1",
+		"address":          "14 Admiralty Way",
 		"plot_size_sqm":    900,
 		"intended_use":     "residential",
 		"site_condition":   "bare_land",
@@ -120,7 +122,7 @@ func TestOwnerEditsTheirListing(t *testing.T) {
 	property := client.Create(factories.Property.For("owner", owner))
 
 	client.ActingAs(&owner).PatchJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID), listing(map[string]any{
-		"state": property.State, "city": property.City, "area": property.Area, "plot_size_sqm": property.PlotSizeSqm,
+		"state": property.State, "city": property.City, "area": property.Area, "address": property.Address, "plot_size_sqm": property.PlotSizeSqm,
 		"title": "Renamed plot",
 	})).
 		AssertOK().
@@ -133,12 +135,36 @@ func TestMovingAVerifiedListingSendsItsTitleBackForReview(t *testing.T) {
 	property := client.Create(factories.Property.For("owner", owner).State(factories.TitleVerified))
 
 	client.ActingAs(&owner).PatchJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID), listing(map[string]any{
-		"state": property.State, "city": property.City, "area": property.Area,
+		"state": property.State, "city": property.City, "area": property.Area, "address": property.Address,
 		"plot_size_sqm": property.PlotSizeSqm + 100,
 	})).
 		AssertOK().
 		AssertJSONPath("title_status", "pending").
 		AssertJSONPath("title_note", nil)
+}
+
+func TestChangingTheAddressSendsTheTitleBackButAddingItDoesNot(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	property := client.Create(factories.Property.For("owner", owner).State(factories.TitleVerified), func(p *models.Property) { p.Address = nil })
+	save := func(address string) *webtest.Response {
+		return client.ActingAs(&owner).PatchJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID), listing(map[string]any{
+			"state": property.State, "city": property.City, "area": property.Area, "plot_size_sqm": property.PlotSizeSqm, "address": address,
+		}))
+	}
+
+	save("").AssertUnprocessable().AssertInvalid("address")
+	save("3 Unity Close").AssertOK().AssertJSONPath("address", "3 Unity Close").AssertJSONPath("title_status", "verified")
+	save("5 Unity Close").AssertOK().AssertJSONPath("title_status", "pending")
+}
+
+func TestDevelopersDoNotSeeTheStreetAddress(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+
+	client.ActingAs(&developer).GetJSON("/api/v1/properties").AssertOK().AssertJSONMissingPath("data.0.address")
+	client.ActingAs(&developer).GetJSON(fmt.Sprintf("/api/v1/properties/%d", property.ID)).AssertOK().AssertJSONMissingPath("address")
 }
 
 func TestOthersCannotEditAListing(t *testing.T) {

@@ -37,7 +37,7 @@ export function DetailsStep({ draft, errors, set }: StepProps) {
         onChange={(e) => set('title', e.target.value)}
         maxLength={limits.title}
         placeholder="Corner plot off Admiralty Way"
-        hint="A short name developers will recognise. Keep the exact address for later."
+        hint="A short name developers will recognise. Leave out the exact address."
         errors={errors.title}
       />
 
@@ -154,9 +154,16 @@ export function LocationStep({ draft, errors, set, titleVerified }: StepProps & 
         />
       </div>
 
-      <p className="text-body-sm text-ink-muted">
-        Developers see the state, city and area. Share the exact address once you agree a deal.
-      </p>
+      <Field
+        label="Street address"
+        value={draft.address}
+        onChange={(e) => set('address', e.target.value)}
+        maxLength={limits.address}
+        placeholder="Plot 14, Admiralty Way"
+        autoComplete="street-address"
+        hint="As on your title documents. Developers see only the state, city and area. The address appears in the agreement once you accept a proposal."
+        errors={errors.address}
+      />
     </>
   )
 }
