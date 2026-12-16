@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import type { Proposal } from '../../api/types'
+import type { Proposal, UnitGroup } from '../../api/types'
 import { formatDate, formatFloors, formatNaira, formatNumber, formatShare, plural } from '../../lib/format'
 import { handoverYear, sentAt, unitTotal } from './proposal'
 import { ProposalBadge } from './ProposalBadge'
@@ -17,6 +17,8 @@ type Row = {
 const rows: Row[] = [
   { name: 'Upfront payment', show: (p) => formatNaira(p.upfront_payment_kobo), score: (p) => p.upfront_payment_kobo },
   { name: 'Your share of rent', show: (p) => formatShare(p.owner_share_bps), score: (p) => p.owner_share_bps },
+  // Not ranked: two shops and one large flat can't be told apart by counting.
+  { name: 'Your units', show: (p) => <OwnerUnits units={p.owner_units} /> },
   { name: 'Lease', show: (p) => plural(p.lease_years, 'year') },
   { name: 'Construction', show: (p) => plural(p.construction_months, 'month'), score: (p) => -p.construction_months },
   { name: 'Back to you around', show: (p) => handoverYear(new Date(sentAt(p)), p.lease_years) },
@@ -130,6 +132,20 @@ export function ComparisonGrid({ propertyId, proposals }: { propertyId: number; 
         </table>
       </div>
     </div>
+  )
+}
+
+function OwnerUnits({ units }: { units: UnitGroup[] }) {
+  if (units.length === 0) return 'None'
+
+  return (
+    <ul className="flex flex-col">
+      {units.map((unit) => (
+        <li key={unit.type} className="wrap-anywhere">
+          {formatNumber(unit.count)} × {unit.type}
+        </li>
+      ))}
+    </ul>
   )
 }
 

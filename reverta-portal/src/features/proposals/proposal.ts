@@ -40,6 +40,23 @@ export function unitTotal(units: UnitGroup[]) {
   return units.reduce((sum, unit) => sum + unit.count, 0)
 }
 
+// How many of one kind are in a list of units.
+export function countOf(units: UnitGroup[], type: string) {
+  return units.find((unit) => unit.type.toLowerCase() === type.toLowerCase())?.count ?? 0
+}
+
+export function listUnits(units: UnitGroup[]) {
+  return units.map(({ count, type }) => `${formatNumber(count)} × ${type}`).join(', ') || 'None'
+}
+
+// What the owner gets while the lease runs: "4 units", "30% of rent", or "4 units and 30% of rent". Undefined
+// when the upfront payment is the whole offer.
+export function ownerReturn({ owner_units, owner_share_bps }: Pick<ProposalTerms, 'owner_units' | 'owner_share_bps'>) {
+  const units = unitTotal(owner_units)
+
+  return [units && plural(units, 'unit'), owner_share_bps && `${formatShare(owner_share_bps)} of rent`].filter(Boolean).join(' and ') || undefined
+}
+
 export type Change = { name: string; from?: string; to?: string }
 
 // The terms that differ, in words. Terms still missing from a half-filled form are left out. A changed plan is
@@ -58,7 +75,8 @@ export function changesBetween(before: ProposalTerms, after: Partial<ProposalTer
   compare('Lease', 'lease_years', (years) => plural(years, 'year'))
   compare('Construction', 'construction_months', (months) => plural(months, 'month'))
   compare('Building', 'floors', formatFloors)
-  compare('Units', 'units', (units) => units.map((unit) => `${formatNumber(unit.count)} × ${unit.type}`).join(', ') || 'None')
+  compare('Units', 'units', listUnits)
+  compare('Owner’s units', 'owner_units', listUnits)
   if (after.development_plan !== undefined && after.development_plan !== before.development_plan) {
     changes.push({ name: 'Development plan' })
   }

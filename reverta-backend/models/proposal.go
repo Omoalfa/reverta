@@ -33,11 +33,14 @@ type ProposalTerms struct {
 	LeaseYears      int64                `json:"lease_years"`
 	DevelopmentPlan string               `json:"development_plan"`
 	Units           db.JSON[[]UnitGroup] `json:"units"`
+	// OwnerUnits are those of Units that go to the owner, who keeps all the rent they earn. It may be empty.
+	OwnerUnits db.JSON[[]UnitGroup] `json:"owner_units"`
 	// Floors counts every level including the ground: 1 is a bungalow, 2 or more a storey building.
 	Floors             int64 `json:"floors"`
 	ConstructionMonths int64 `json:"construction_months"`
 	UpfrontPaymentKobo int64 `json:"upfront_payment_kobo"`
-	OwnerShareBps      int64 `json:"owner_share_bps"`
+	// OwnerShareBps is the owner's part of the rent from the units the developer lets.
+	OwnerShareBps int64 `json:"owner_share_bps"`
 }
 
 func (t ProposalTerms) Equal(other ProposalTerms) bool {

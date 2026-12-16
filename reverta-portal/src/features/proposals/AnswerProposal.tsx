@@ -3,9 +3,10 @@ import { useState } from 'react'
 
 import type { Proposal } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { formatNaira, formatShare, plural } from '../../lib/format'
+import { formatNaira, plural } from '../../lib/format'
 import { useAcceptProposal, useRejectProposal, useRequestChanges } from './api'
 import { NoteDialog } from './NoteDialog'
+import { ownerReturn } from './proposal'
 
 type Choice = 'accept' | 'change' | 'reject'
 
@@ -52,8 +53,7 @@ export function AnswerProposal({ proposal, developer }: { proposal: Proposal; de
         error={accept.error}
       >
         <span className="block text-ink">
-          {formatNaira(proposal.upfront_payment_kobo)} upfront, {formatShare(proposal.owner_share_bps)} of the rent for you, and a
-          lease of {plural(proposal.lease_years, 'year')}.
+          {proposal.upfront_payment_kobo ? formatNaira(proposal.upfront_payment_kobo) : 'Nothing'} upfront, {ownerReturn(proposal) ? `${ownerReturn(proposal)} for you` : 'no units or rent share'}, and a lease of {plural(proposal.lease_years, 'year')}.
         </span>
         <span className="mt-2 block">
           This starts the deal. Your listing closes to other developers, and any other open proposals are turned down. You can’t

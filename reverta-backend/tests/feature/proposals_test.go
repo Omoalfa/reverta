@@ -375,3 +375,55 @@ func TestOwnersCompareOpenProposals(t *testing.T) {
 	client.ActingAs(first.Developer).GetJSON(path).AssertForbidden()
 	client.ActingAs(&stranger).GetJSON(path).AssertNotFound()
 }
+
+func TestAProposalMayGiveTheOwnerUnits(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+	path := fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID)
+	giving := func(units ...map[string]any) map[string]any {
+		return offer(map[string]any{
+			"units":           []map[string]any{{"type": "Studio flat", "count": 3}, {"type": "2-bed flat", "count": 6}},
+			"owner_units":     units,
+			"owner_share_bps": 0,
+		})
+	}
+
+	client.ActingAs(&developer).PostJSON(path, giving(map[string]any{"type": "Studio flat", "count": 4})).
+		AssertInvalidMessage("owner_units", `The building has 3 of "Studio flat", so the owner can't get 4.`)
+	client.ActingAs(&developer).PostJSON(path, giving(map[string]any{"type": "Shop", "count": 1})).
+		AssertInvalidMessage("owner_units", `The building has no "Shop".`)
+	client.ActingAs(&developer).PostJSON(path, giving(map[string]any{"type": "Studio flat", "count": 2}, map[string]any{"type": "studio flat", "count": 2})).
+		AssertInvalid("owner_units")
+
+	client.ActingAs(&developer).PostJSON(path, giving(map[string]any{"type": "Studio flat", "count": 3})).
+		AssertCreated().
+		AssertJSONPath("owner_units.0.type", "Studio flat").
+		AssertJSONPath("owner_units.0.count", float64(3)).
+		AssertJSONPath("history.0.terms.owner_units.0.count", float64(3))
+}
+
+func TestAProposalMayOfferOnlyAnUpfrontPayment(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+
+	client.ActingAs(&developer).
+		PostJSON(fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID), offer(map[string]any{"owner_share_bps": 0})).
+		AssertCreated().
+		AssertJSONPath("owner_share_bps", float64(0)).
+		AssertJSONMissingPath("owner_units.0")
+}
+
+func TestAProposalMayOfferOnlyTheBuilding(t *testing.T) {
+	client := tests.New(t)
+	developer := client.Create(factories.User.State(factories.AsDeveloper))
+	property := client.Create(factories.Property.State(factories.TitleVerified))
+
+	client.ActingAs(&developer).
+		PostJSON(fmt.Sprintf("/api/v1/properties/%d/proposals", property.ID), offer(map[string]any{
+			"lease_years": 5, "upfront_payment_kobo": 0, "owner_share_bps": 0,
+		})).
+		AssertCreated().
+		AssertJSONPath("upfront_payment_kobo", float64(0))
+}

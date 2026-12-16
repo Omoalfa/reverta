@@ -21,4 +21,5 @@ var All = []db.Migration{
 	{Name: "2026_12_14_111759_add_site_and_development_to_properties_table", Run: addSiteAndDevelopmentToPropertiesTable},
 	{Name: "2026_12_15_162056_describe_building_on_proposals_table", Run: describeBuildingOnProposalsTable},
 	{Name: "2026_12_15_190500_add_revisions_to_proposals_table", Run: addRevisionsToProposalsTable},
+	{Name: "2026_12_16_120000_add_owner_units_to_proposals_table", Run: addOwnerUnitsToProposalsTable},
 }

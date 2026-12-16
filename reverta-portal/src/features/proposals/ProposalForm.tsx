@@ -7,6 +7,7 @@ import { fieldErrors } from '../../api/client'
 import type { Property, Proposal, ProposalTerms } from '../../api/types'
 import { ChoiceCards, Field, TextArea, type Choice } from '../../components/Field'
 import { FormError } from '../../components/FormError'
+import { Notice } from '../../components/Notice'
 import { formatNumber, label } from '../../lib/format'
 import { Location } from '../properties/PropertySummary'
 import { Changes } from './Changes'
@@ -52,6 +53,7 @@ export function ProposalForm({
   const [checked, setChecked] = useState<Errors>({})
   const errors: Errors = { ...fieldErrors(submit.error), ...checked }
   const terms = toTerms(draft)
+  const onlyTheBuilding = terms.upfront_payment_kobo === 0 && terms.owner_share_bps === 0 && terms.owner_units?.length === 0
 
   // Editing a field clears its error, and a server answer to what was sent before.
   function set(change: Partial<Draft>, ...keys: string[]) {
@@ -129,7 +131,7 @@ export function ProposalForm({
                 />
               </div>
             )}
-            <UnitRows units={draft.units} errors={errors} set={set} />
+            <UnitRows units={draft.units} ownerUnits={draft.owner_units} errors={errors} set={set} />
             <TextArea
               label="Development plan"
               value={draft.development_plan}
@@ -169,7 +171,7 @@ export function ProposalForm({
             </div>
           </Section>
 
-          <Section title="Money" intro="You pay for construction yourself. This is what the owner receives on top.">
+          <Section title="What the owner gets" intro="You pay for construction yourself. Offer an upfront payment, units, a share of the rent, or a mix.">
             <div className="grid gap-6 sm:grid-cols-2">
               <Field
                 label="Upfront payment"
@@ -178,7 +180,7 @@ export function ProposalForm({
                 value={grouped(draft.upfront_naira)}
                 onChange={(e) => set({ upfront_naira: digits(e.target.value, 12) }, 'upfront_payment_kobo')}
                 placeholder="20,000,000"
-                hint="Paid into escrow, and released when you both confirm."
+                hint="Paid into escrow, and released once you’ve both signed the agreement."
                 errors={errors.upfront_payment_kobo}
                 className="rv-figure"
               />
@@ -192,10 +194,19 @@ export function ProposalForm({
                   if (/^\d{0,3}(\.\d{0,2})?$/.test(e.target.value)) set({ owner_share: e.target.value }, 'owner_share_bps')
                 }}
                 placeholder="30"
-                hint="Of the rent collected during the lease."
+                hint="Of the rent from the units you let. Enter 0 for none."
                 errors={errors.owner_share_bps}
                 className="rv-figure"
               />
+            </div>
+            <OwnerUnits units={draft.units} ownerUnits={draft.owner_units} errors={errors} set={set} />
+            <div role="status" className="empty:hidden">
+              {onlyTheBuilding && (
+                <Notice tone="info">
+                  The owner gets nothing until the lease ends. Offers like this usually get little attention, unless the lease is
+                  short. You can still send it.
+                </Notice>
+              )}
             </div>
           </Section>
         </div>
@@ -222,18 +233,93 @@ export function ProposalForm({
   )
 }
 
-function UnitRows({
-  units,
-  errors,
-  set,
-}: {
+// Rows come and go as kinds are picked, so their errors are cleared together.
+const ownerUnitKeys = (ownerUnits: Draft['owner_units']) => ['owner_units', ...ownerUnits.map((_, i) => `owner_units.${i}.count`)]
+
+type UnitsProps = {
   units: Draft['units']
+  ownerUnits: Draft['owner_units']
   errors: Errors
   set: (change: Partial<Draft>, ...keys: string[]) => void
-}) {
+}
+
+// Picks the owner's units from those the building will have.
+function OwnerUnits({ units, ownerUnits, errors, set }: UnitsProps) {
+  const named = units.filter((unit) => unit.type.trim() && Number(unit.count))
+
+  function pick(unit: number, count: string) {
+    const picked = { unit, count }
+    const others = ownerUnits.filter((row) => row.unit !== unit)
+    const owner_units = !Number(count)
+      ? others
+      : others.length < ownerUnits.length
+        ? ownerUnits.map((row) => (row.unit === unit ? picked : row))
+        : [...ownerUnits, picked]
+    set({ owner_units }, ...ownerUnitKeys(ownerUnits))
+  }
+
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1.5 text-label">
+        Owner’s units <span className="font-normal text-ink-muted">(optional)</span>
+      </legend>
+      <p className="-mt-1.5 text-body-sm text-ink-muted">
+        {named.length > 0
+          ? 'The owner runs these and keeps all their rent. Leave a kind empty to keep it all yourself.'
+          : 'Add the building’s units above, then choose which go to the owner.'}
+      </p>
+      {named.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line rounded-sm border border-line">
+          {named.map(({ id, type, count }) => {
+            const i = ownerUnits.findIndex((row) => row.unit === id)
+            const error = errors[`owner_units.${i}.count`]?.[0]
+            return (
+              <li key={id} className="flex items-center justify-between gap-4 p-3">
+                <label htmlFor={`owner-units-${id}`} className="min-w-0 text-body wrap-anywhere">
+                  {type}
+                  {error && (
+                    <span id={`owner-units-${id}-error`} className="block text-body-sm text-danger">
+                      {error}
+                    </span>
+                  )}
+                </label>
+                <div className="flex shrink-0 items-center gap-2 text-body-sm text-ink-muted rv-figure">
+                  <input
+                    id={`owner-units-${id}`}
+                    inputMode="numeric"
+                    value={grouped(ownerUnits[i]?.count ?? '')}
+                    onChange={(e) => pick(id, digits(e.target.value, 5))}
+                    placeholder="0"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `owner-units-${id}-error` : undefined}
+                    className="h-11 w-20 rounded-sm border border-line bg-surface px-3 text-body text-ink placeholder:text-ink-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) aria-invalid:border-danger md:h-10"
+                  />
+                  of {grouped(count)}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {errors.owner_units && (
+        <p role="alert" className="text-body-sm text-danger">
+          {errors.owner_units[0]}
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
+function UnitRows({ units, ownerUnits, errors, set }: UnitsProps) {
   const listId = useId()
   const change = (i: number, field: 'type' | 'count', value: string) =>
-    set({ units: units.map((unit, j) => (j === i ? { ...unit, [field]: value } : unit)) }, 'units', `units.${i}.${field}`)
+    set(
+      { units: units.map((unit, j) => (j === i ? { ...unit, [field]: value } : unit)) },
+      'units',
+      `units.${i}.${field}`,
+      // The owner's units are checked against these.
+      ...ownerUnitKeys(ownerUnits),
+    )
   // Rows shift when one goes, so every row's error would point at the wrong one.
   const allRowKeys = units.flatMap((_, i) => [`units.${i}.type`, `units.${i}.count`])
 
@@ -271,7 +357,14 @@ function UnitRows({
             {units.length > 1 && (
               <button
                 type="button"
-                onClick={() => set({ units: units.filter((_, j) => j !== i) }, 'units', ...allRowKeys)}
+                onClick={() =>
+                  set(
+                    { units: units.filter((_, j) => j !== i), owner_units: ownerUnits.filter((row) => row.unit !== unit.id) },
+                    'units',
+                    ...allRowKeys,
+                    ...ownerUnitKeys(ownerUnits),
+                  )
+                }
                 aria-label={`Remove ${unit.type.trim() || `row ${i + 1}`}`}
                 className="mt-6.5 flex size-11 items-center justify-center rounded-sm text-ink-muted hover:bg-danger-soft hover:text-danger md:h-10"
               >

@@ -3,6 +3,7 @@ package proposals
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -25,6 +26,7 @@ type ProposalForm struct {
 	LeaseYears         int64       `json:"lease_years"`
 	DevelopmentPlan    string      `json:"development_plan"`
 	Units              []UnitGroup `json:"units"`
+	OwnerUnits         []UnitGroup `json:"owner_units"`
 	Floors             int64       `json:"floors"`
 	ConstructionMonths int64       `json:"construction_months"`
 	UpfrontPaymentKobo *int64      `json:"upfront_payment_kobo"`
@@ -38,6 +40,7 @@ func (f *ProposalForm) Rules() validation.Rules {
 		rule.Field(&f.LeaseYears, rule.Required, rule.Between(1, 99)),
 		rule.Field(&f.DevelopmentPlan, rule.Required, rule.Max(5000)),
 		rule.Field(&f.Units, rule.Required, rule.Max(20), rule.Func(eachTypeOnce)),
+		rule.Field(&f.OwnerUnits, rule.Max(20), rule.Func(eachTypeOnce), partOf(f.Units)),
 		rule.Field(&f.Floors, rule.Required, rule.Between(1, 100)),
 		rule.Field(&f.ConstructionMonths, rule.Required, rule.Between(1, 120),
 			// The lease covers construction, and has to leave time to earn rent after it.
@@ -48,20 +51,25 @@ func (f *ProposalForm) Rules() validation.Rules {
 }
 
 func (f *ProposalForm) terms() models.ProposalTerms {
-	units := make([]models.UnitGroup, len(f.Units))
-	for i, group := range f.Units {
-		units[i] = models.UnitGroup(group)
-	}
-
 	return models.ProposalTerms{
 		LeaseYears:         f.LeaseYears,
 		DevelopmentPlan:    f.DevelopmentPlan,
-		Units:              db.NewJSON(units),
+		Units:              unitGroups(f.Units),
+		OwnerUnits:         unitGroups(f.OwnerUnits),
 		Floors:             f.Floors,
 		ConstructionMonths: f.ConstructionMonths,
 		UpfrontPaymentKobo: *f.UpfrontPaymentKobo,
 		OwnerShareBps:      *f.OwnerShareBps,
 	}
+}
+
+func unitGroups(rows []UnitGroup) db.JSON[[]models.UnitGroup] {
+	groups := make([]models.UnitGroup, len(rows))
+	for i, row := range rows {
+		groups[i] = models.UnitGroup(row)
+	}
+
+	return db.NewJSON(groups)
 }
 
 // VersionForm says which version of a proposal someone was looking at when they acted on it.
@@ -78,6 +86,11 @@ type UnitGroup struct {
 	Count int64  `json:"count"`
 }
 
+// kind is the type without the differences that don't matter: "Shop" and "shop " are one kind.
+func (g UnitGroup) kind() string {
+	return strings.ToLower(strings.TrimSpace(g.Type))
+}
+
 func (g *UnitGroup) Rules() validation.Rules {
 	return validation.For(g,
 		rule.Field(&g.Type, rule.Required, rule.Max(100)),
@@ -90,7 +103,7 @@ func eachTypeOnce(_ context.Context, field validation.Field) error {
 	groups, _ := field.Value.([]UnitGroup)
 	seen := map[string]bool{}
 	for _, group := range groups {
-		name := strings.ToLower(strings.TrimSpace(group.Type))
+		name := group.kind()
 		if name != "" && seen[name] {
 			return field.Fail("List each kind of unit once.")
 		}
@@ -98,6 +111,29 @@ func eachTypeOnce(_ context.Context, field validation.Field) error {
 	}
 
 	return nil
+}
+
+// partOf keeps the owner's units within the building: only kinds it has, and no more of each than are built.
+func partOf(building []UnitGroup) rule.Func {
+	return func(_ context.Context, field validation.Field) error {
+		built := map[string]int64{}
+		for _, group := range building {
+			built[group.kind()] = group.Count
+		}
+
+		owners, _ := field.Value.([]UnitGroup)
+		for _, group := range owners {
+			count, found := built[group.kind()]
+			if !found {
+				return field.Fail(fmt.Sprintf("The building has no %q.", group.Type))
+			}
+			if group.Count > count {
+				return field.Fail(fmt.Sprintf("The building has %d of %q, so the owner can't get %d.", count, group.Type, group.Count))
+			}
+		}
+
+		return nil
+	}
 }
 
 // ProposalView is a proposal with its property as the person asking may see it. The developer goes by name

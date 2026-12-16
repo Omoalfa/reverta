@@ -5,6 +5,8 @@ export type Draft = {
   building: 'bungalow' | 'storey' | ''
   floors: string
   units: { id: number; type: string; count: string }[]
+  /** Picked from `units` by id, so renaming a kind keeps the pick. Only kinds the owner gets are listed. */
+  owner_units: { unit: number; count: string }[]
   development_plan: string
   construction_months: string
   lease_years: string
@@ -21,6 +23,7 @@ export const emptyDraft: Draft = {
   building: '',
   floors: '',
   units: [{ id: 0, type: '', count: '' }],
+  owner_units: [],
   development_plan: '',
   construction_months: '',
   lease_years: '',
@@ -34,6 +37,10 @@ export function toDraft(terms: ProposalTerms): Draft {
     building: terms.floors === 1 ? 'bungalow' : 'storey',
     floors: terms.floors === 1 ? '' : String(terms.floors),
     units: terms.units.map((unit, id) => ({ id, type: unit.type, count: String(unit.count) })),
+    owner_units: terms.owner_units.map(({ type, count }) => ({
+      unit: terms.units.findIndex((unit) => unit.type.toLowerCase() === type.toLowerCase()),
+      count: String(count),
+    })),
     development_plan: terms.development_plan,
     construction_months: String(terms.construction_months),
     lease_years: String(terms.lease_years),
@@ -44,6 +51,9 @@ export function toDraft(terms: ProposalTerms): Draft {
 
 const number = (text: string) => (text === '' ? undefined : Number(text))
 
+const groups = (rows: { type: string; count: string }[]) =>
+  rows.filter((row) => row.type.trim() && Number(row.count)).map((row) => ({ type: row.type.trim(), count: Number(row.count) }))
+
 // What can be read from the draft so far. Once `check` finds nothing wrong, it is complete.
 export function toTerms(draft: Draft): Partial<ProposalTerms> {
   const naira = number(draft.upfront_naira)
@@ -51,9 +61,8 @@ export function toTerms(draft: Draft): Partial<ProposalTerms> {
 
   return {
     floors: draft.building === 'bungalow' ? 1 : draft.building === 'storey' ? number(draft.floors) : undefined,
-    units: draft.units
-      .filter((unit) => unit.type.trim() && unit.count)
-      .map((unit) => ({ type: unit.type.trim(), count: Number(unit.count) })),
+    units: groups(draft.units),
+    owner_units: groups(draft.owner_units.map(({ unit, count }) => ({ type: draft.units.find(({ id }) => id === unit)?.type ?? '', count }))),
     development_plan: draft.development_plan.trim(),
     construction_months: number(draft.construction_months),
     lease_years: number(draft.lease_years),
@@ -83,6 +92,10 @@ export function check(draft: Draft): Errors {
     else if (seen.has(name)) errors[`units.${i}.type`] = ['This is already listed above.']
     seen.add(name)
     between(`units.${i}.count`, number(unit.count), 1, 10_000, 'How many?', 'Enter 1 to 10,000.')
+  })
+  draft.owner_units.forEach(({ unit, count }, i) => {
+    const built = draft.units.find(({ id }) => id === unit)?.count || '0'
+    if (Number(count) > Number(built)) errors[`owner_units.${i}.count`] = [`You’re building ${built}.`]
   })
 
   if (!terms.development_plan) errors.development_plan = ['Describe what you plan to build.']

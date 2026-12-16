@@ -171,7 +171,7 @@ export function TermsStep({ draft, errors, set }: StepProps) {
       maxLength={limits.desired_terms}
       rows={6}
       placeholder="A 25-year lease, an upfront payment of ₦20,000,000, and 30% of the rent once tenants move in."
-      hint="The lease length, upfront payment or share of rent you have in mind. Developers read this before they propose, and you can still negotiate."
+      hint="The lease length, upfront payment, units or share of rent you have in mind. Developers read this before they propose, and you can still negotiate."
       errors={errors.desired_terms}
     />
   )

@@ -70,10 +70,13 @@ export type ProposalTerms = {
   lease_years: number
   development_plan: string
   units: UnitGroup[]
+  /** Those of `units` that go to the owner, who keeps all the rent they earn. May be empty. */
+  owner_units: UnitGroup[]
   /** Every level counting the ground floor: 1 is a bungalow. */
   floors: number
   construction_months: number
   upfront_payment_kobo: number
+  /** The owner's part of the rent from the units the developer lets. */
   owner_share_bps: number
 }
 

@@ -5,10 +5,10 @@ import type { Property, Proposal } from '../../api/types'
 import { EmptyState } from '../../components/EmptyState'
 import { Pagination } from '../../components/Pagination'
 import { Skeleton } from '../../components/Skeleton'
-import { formatDate, formatNaira, formatShare, plural } from '../../lib/format'
+import { formatDate, formatNaira, plural } from '../../lib/format'
 import { Cover, Location } from '../properties/PropertySummary'
 import { useMyProposals } from './api'
-import { notesOnCurrent, sentAt } from './proposal'
+import { notesOnCurrent, ownerReturn, sentAt } from './proposal'
 import { ProposalBadge } from './ProposalBadge'
 
 export function MyProposalsPage() {
@@ -61,7 +61,7 @@ export function MyProposalsPage() {
 function ProposalCard({ proposal, property }: { proposal: Proposal; property: Property }) {
   const terms = [
     ['Upfront payment', formatNaira(proposal.upfront_payment_kobo)],
-    ['Owner’s share', formatShare(proposal.owner_share_bps)],
+    ['Owner gets', ownerReturn(proposal) ?? (proposal.upfront_payment_kobo ? 'Upfront only' : 'Building only')],
     ['Lease', plural(proposal.lease_years, 'year')],
   ]
 
