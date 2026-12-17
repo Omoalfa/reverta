@@ -16,7 +16,7 @@ var (
 )
 
 // refundEscrow sends a deal's held money back to the developer's wallet, when its talks end. The owner may end them any time.
-// The developer has to give the owner until the deadline to sign. The caller holds the lock on the deal.
+// The developer has to give the owner until the deadline to sign, and can't once they have. The caller holds the lock on the deal.
 func refundEscrow(ctx context.Context, deal models.Deal, actorID int64) error {
 	found, err := deal.UpfrontHold(ctx)
 	if err != nil || found == nil {
@@ -36,6 +36,16 @@ func refundEscrow(ctx context.Context, deal models.Deal, actorID int64) error {
 		return ErrMoneyHeld
 	}
 
+	if actorID == deal.DeveloperID {
+		agreement, err := model.Query[models.Agreement]().WhereEq("deal_id", deal.ID).First(ctx)
+		if err != nil {
+			return err
+		}
+		if agreement.OwnerSignedAt != nil {
+			return ErrOwnerSigned
+		}
+	}
+
 	hold.Status = models.EscrowRefunded
 	if err := model.Save(ctx, &hold); err != nil {
 		return err
@@ -46,24 +56,33 @@ func refundEscrow(ctx context.Context, deal models.Deal, actorID int64) error {
 		return err
 	}
 
+	if err := moveFromEscrow(ctx, hold, hold.PayerID, models.WalletRefund); err != nil {
+		return err
+	}
+
+	return tellOfWallet(ctx, deal, "Your upfront payment for %q is back in your wallet.")
+}
+
+// moveFromEscrow takes a hold's money out of Reverta's escrow wallet and into a user's.
+func moveFromEscrow(ctx context.Context, hold models.EscrowHold, userID int64, reason models.WalletEntryType) error {
 	escrow, err := models.RevertaWallet(ctx, models.EscrowWallet)
 	if err != nil {
 		return err
 	}
-	wallet, err := models.WalletOf(ctx, hold.PayerID)
+	wallet, err := models.WalletOf(ctx, userID)
 	if err != nil {
 		return err
 	}
 	for _, entry := range []models.WalletEntry{
-		{WalletID: escrow.ID, Type: models.WalletRefund, AmountKobo: -hold.AmountKobo, EscrowHoldID: &hold.ID},
-		{WalletID: wallet.ID, Type: models.WalletRefund, AmountKobo: hold.AmountKobo, EscrowHoldID: &hold.ID},
+		{WalletID: escrow.ID, Type: reason, AmountKobo: -hold.AmountKobo, EscrowHoldID: &hold.ID},
+		{WalletID: wallet.ID, Type: reason, AmountKobo: hold.AmountKobo, EscrowHoldID: &hold.ID},
 	} {
 		if err := model.Create(ctx, &entry); err != nil {
 			return err
 		}
 	}
 
-	return tellOfWallet(ctx, deal, "Your upfront payment for %q is back in your wallet.")
+	return nil
 }
 
 // tellOfWallet tells the developer about money that came to their wallet from a deal.

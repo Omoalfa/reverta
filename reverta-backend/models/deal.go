@@ -48,6 +48,16 @@ func (d Deal) IsParty(userID int64) bool {
 	return d.OwnerID == userID || d.DeveloperID == userID
 }
 
+// IsBinding reports whether both sides have signed.
+func (d Deal) IsBinding() bool {
+	return d.Status != DealAgreement && d.Status != DealCancelled
+}
+
+// LeaseEnd is the last day of a lease that starts on start.
+func LeaseEnd(start date.Date, years int64) date.Date {
+	return start.AddYears(int(years)).AddDays(-1)
+}
+
 // UpfrontHold finds the escrow for the deal's upfront payment. Nil until the developer first goes to pay.
 func (d Deal) UpfrontHold(ctx context.Context) (*EscrowHold, error) {
 	holds, err := model.Query[EscrowHold]().
@@ -74,6 +84,11 @@ const (
 	ActivityTalksOpened     = "talks_opened"
 	ActivityTalksEnded      = "talks_ended"
 	ActivityUpfrontPaid     = "upfront_paid"
+	ActivityOwnerSigned     = "owner_signed"
+	ActivityDealBound       = "deal_bound"
+	ActivityCopyReported    = "copy_reported"
+	ActivityCopyReviewed    = "copy_reviewed"
+	ActivityOwnerUnsigned   = "owner_unsigned"
 	ActivityPaymentDisputed = "payment_disputed"
 	ActivityDisputeClosed   = "dispute_closed"
 )

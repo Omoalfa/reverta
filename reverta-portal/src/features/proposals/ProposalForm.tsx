@@ -8,7 +8,7 @@ import type { Property, Proposal, ProposalTerms } from '../../api/types'
 import { ChoiceCards, Field, TextArea, type Choice } from '../../components/Field'
 import { FormError } from '../../components/FormError'
 import { Notice } from '../../components/Notice'
-import { formatNumber, label } from '../../lib/format'
+import { digits, formatNumber, grouped, label } from '../../lib/format'
 import { Location } from '../properties/PropertySummary'
 import { Changes } from './Changes'
 import { check, emptyDraft, maxUnitGroups, toDraft, toTerms, type Draft, type Errors } from './draft'
@@ -24,8 +24,6 @@ const commonUnits = [
   '5-bed detached duplex', 'Boys’ quarters', 'Shop', 'Office', 'Warehouse bay',
 ]
 
-const digits = (text: string, max: number) => text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, max)
-const grouped = (text: string) => (text ? formatNumber(Number(text)) : '')
 
 // The terms of a proposal, with a running summary beside them. A new proposal starts empty; a revision starts
 // from the terms in `previous`, and the summary also lists what has changed since.

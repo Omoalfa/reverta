@@ -30,4 +30,6 @@ var All = []db.Migration{
 	{Name: "2026_12_17_170000_add_deadline_and_dispute_to_escrow_holds_table", Run: addDeadlineAndDisputeToEscrowHoldsTable},
 	{Name: "2026_12_17_190000_create_wallets_tables", Run: createWalletsTables},
 	{Name: "2026_12_17_210000_track_disputes_on_payments_table", Run: trackDisputesOnPaymentsTable},
+	{Name: "2026_12_17_230000_add_signatures_to_agreements_table", Run: addSignaturesToAgreementsTable},
+	{Name: "2026_12_17_233000_add_signed_text_and_copy_reports_to_agreements_table", Run: addSignedTextAndCopyReportsToAgreementsTable},
 }

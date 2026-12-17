@@ -9,7 +9,7 @@ import type { Viewer } from '../proposals/proposal'
 import { isPast, type Stage } from './agreement'
 import { usePayUpfront } from './api'
 
-// Where the upfront payment is: still to pay, held by Reverta, or given back. Nothing shows before both sides agree, or on
+// Where the upfront payment is: still to pay, held by Reverta, released to the owner, or given back. Nothing shows before both sides agree, or on
 // a deal without one.
 export function EscrowCard({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; viewer: Viewer; other: string }) {
   const { escrow, proposal } = deal
@@ -34,12 +34,39 @@ export function EscrowCard({ deal, stage, viewer, other }: { deal: Deal; stage: 
     )
   }
 
+  if (escrow?.status === 'released') {
+    return (
+      <Card title="Upfront payment released" amount={amount} badge={<span className="rv-badge rv-badge-success">Paid</span>}>
+        {developer ? (
+          `You both confirmed the signing, so the money went to ${other}.`
+        ) : (
+          <>
+            You both confirmed the signing, so the money is in{' '}
+            <Link to="/wallet" className="text-primary underline underline-offset-2">
+              your wallet
+            </Link>
+            .
+          </>
+        )}
+      </Card>
+    )
+  }
+
   if (escrow?.status === 'held' && escrow.held_until) {
     if (escrow.disputed_at) {
       return (
         <Card title="Upfront payment frozen" amount={amount} badge={<span className="rv-badge rv-badge-danger">Disputed</span>}>
           The payment is disputed with the bank. Reverta is looking into it, and the money can’t move until then.
           {!developer && ' Don’t sign or hand over the property yet.'}
+        </Card>
+      )
+    }
+
+    // The deadline was for the owner, who has met it.
+    if (deal.agreement.owner_signed_at) {
+      return (
+        <Card title="Held by Reverta" amount={amount}>
+          {developer ? `${other} gets it when you confirm the signing below.` : `It goes to your wallet when ${other} confirms the signing.`}
         </Card>
       )
     }

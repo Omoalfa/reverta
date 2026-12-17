@@ -42,7 +42,9 @@ export function WalletPage() {
         <p className="max-w-prose text-body-sm text-ink-muted">
           {balance_kobo > 0
             ? 'This money is yours. Withdrawing it to your bank account isn’t available yet.'
-            : 'Money held in escrow isn’t counted here. You’ll find it on its agreement.'}
+            : balance_kobo < 0
+              ? 'You owe this to Reverta: your bank took back a payment that had already gone to the owner.'
+              : 'Money held in escrow isn’t counted here. You’ll find it on its agreement.'}
         </p>
       </section>
 
@@ -68,6 +70,7 @@ export function WalletPage() {
 }
 
 const names: Record<string, string> = {
+  release: 'Upfront payment',
   refund: 'Returned from escrow',
   unused_payment: 'Payment that wasn’t needed',
   reversed: 'Taken back by your bank',

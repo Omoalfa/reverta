@@ -8,8 +8,10 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/handlers/properties"
 	"app/handlers/wallets"
 	"app/models"
+	"app/services"
 )
 
 // DealMoney is a payment or a hold with the deal it belongs to.
@@ -36,6 +38,18 @@ type Dispute struct {
 	ResolvedAt *time.Time `json:"resolved_at"`
 }
 
+// CopyReport is a signed copy that the developer says is wrong.
+type CopyReport struct {
+	DealID     int64                 `json:"deal_id"`
+	PropertyID int64                 `json:"property_id"`
+	Property   string                `json:"property"`
+	Owner      string                `json:"owner"`
+	Developer  string                `json:"developer"`
+	Problem    *string               `json:"problem"`
+	ReportedAt *time.Time            `json:"reported_at"`
+	Files      []properties.FileLink `json:"files"`
+}
+
 // Index shows the money Reverta holds: whether the books balance, what needs an admin, what each deal has in escrow, and every movement.
 func Index(r *web.Request) *web.Response {
 	books, err := models.TakeBooks(r)
@@ -49,6 +63,11 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	held, err := model.Query[models.EscrowHold]().WhereEq("status", models.EscrowHeld).OrderBy("held_until").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	reports, err := copyReports(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -86,7 +105,25 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Escrow", inertia.Props{"books": books, "disputes": disputes, "holds": holds, "entries": entries})
+	return inertia.Render("Admin/Escrow", inertia.Props{"books": books, "escrow_days": services.From(r).EscrowDays, "copy_reports": reports, "disputes": disputes, "holds": holds, "entries": entries})
+}
+
+func copyReports(r *web.Request) ([]CopyReport, error) {
+	agreements, err := models.ReportedCopies().With("deal.property", "deal.owner", "deal.developer").OrderBy("copy_reported_at").Get(r)
+	reports := make([]CopyReport, len(agreements))
+	for i, agreement := range agreements {
+		deal := agreement.Deal
+		files, err := properties.DocumentLinks(r, deal.Documents.V)
+		if err != nil {
+			return nil, err
+		}
+		reports[i] = CopyReport{
+			DealID: deal.ID, PropertyID: deal.PropertyID, Property: deal.Property.Title, Owner: deal.Owner.Name, Developer: deal.Developer.Name,
+			Problem: agreement.CopyProblem, ReportedAt: agreement.CopyReportedAt, Files: files,
+		}
+	}
+
+	return reports, err
 }
 
 func dealsByID(ctx context.Context, ids []int64) (map[int64]models.Deal, error) {

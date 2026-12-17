@@ -25,6 +25,7 @@ type WalletEntryType string
 const (
 	WalletDeposit WalletEntryType = "deposit" // a payment went into escrow
 	WalletRefund  WalletEntryType = "refund"  // out of escrow, back to the developer
+	WalletRelease WalletEntryType = "release" // out of escrow, to the owner
 	// WalletUnused is a payment its deal no longer needed, kept for whoever paid it.
 	WalletUnused WalletEntryType = "unused_payment"
 	// WalletReversed is a payment the payer's bank took back after a dispute.

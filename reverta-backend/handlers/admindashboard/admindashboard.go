@@ -28,12 +28,18 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	reports, err := models.ReportedCopies().Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Dashboard", inertia.Props{
 		"stats": map[string]any{
 			"awaiting_review": awaitingReview,
 			"live_deals":      liveDeals,
 			"in_escrow_kobo":  books.InEscrowKobo,
 			"disputes":        disputes,
+			"copy_reports":    reports,
 		},
 	})
 }

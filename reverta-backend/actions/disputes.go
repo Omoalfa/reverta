@@ -28,7 +28,7 @@ func FlagDispute(ctx context.Context, reference string, resolved bool) error {
 			return err
 		}
 		if payment.DisputeClosedAt != nil {
-			return tellAdmins(ctx, fmt.Sprintf("There's more news on the closed dispute of payment %s. Check it with the provider.", reference))
+			return tellAdmins(ctx, models.NotifyPaymentDisputed, fmt.Sprintf("There's more news on the closed dispute of payment %s. Check it with the provider.", reference))
 		}
 
 		now := date.Now(ctx)
@@ -63,9 +63,9 @@ func FlagDispute(ctx context.Context, reference string, resolved bool) error {
 
 		switch {
 		case resolved:
-			return tellAdmins(ctx, fmt.Sprintf("The bank has decided the dispute on payment %s. Find out who kept the money, then close it.", reference))
+			return tellAdmins(ctx, models.NotifyPaymentDisputed, fmt.Sprintf("The bank has decided the dispute on payment %s. Find out who kept the money, then close it.", reference))
 		case isNew:
-			return tellAdmins(ctx, fmt.Sprintf("Payment %s is disputed with the payer's bank.", reference))
+			return tellAdmins(ctx, models.NotifyPaymentDisputed, fmt.Sprintf("Payment %s is disputed with the payer's bank.", reference))
 		}
 		return nil
 	})
@@ -142,7 +142,8 @@ func reverse(ctx context.Context, deal models.Deal, hold models.EscrowHold, paym
 		return err
 	}
 
-	// Money that reached escrow may have gone back to the developer's wallet since.
+	// Money that reached escrow may have moved on since. If it went to the owner, they keep it and the developer owes it: their
+	// wallet goes below zero.
 	walletID, link := landed.WalletID, "/wallet"
 	inEscrow := landed.EscrowHoldID != nil && hold.Status == models.EscrowHeld
 	if landed.EscrowHoldID != nil && !inEscrow {
@@ -176,8 +177,12 @@ func reverse(ctx context.Context, deal models.Deal, hold models.EscrowHold, paym
 		}
 	}
 
-	return tellSide(ctx, deal, deal.DeveloperID, models.NotifyPaymentReversed,
-		"Your bank took back your payment for %q after the dispute, so Reverta no longer has it.", link)
+	message := "Your bank took back your payment for %q after the dispute, so Reverta no longer has it."
+	if landed.EscrowHoldID != nil && hold.Status == models.EscrowReleased {
+		message = "Your bank took back your payment for %q, which had already gone to the owner. You now owe that amount to Reverta."
+	}
+
+	return tellSide(ctx, deal, deal.DeveloperID, models.NotifyPaymentReversed, message, link)
 }
 
 // landedIn finds the entry that first brought a payment into a wallet.
@@ -195,14 +200,14 @@ func lockPayment(ctx context.Context, payment models.Payment) (models.Deal, mode
 	return deal, hold, payment, err
 }
 
-func tellAdmins(ctx context.Context, message string) error {
+func tellAdmins(ctx context.Context, kind, message string) error {
 	admins, err := model.Query[models.User]().WhereEq("role", models.Admin).Get(ctx)
 	if err != nil {
 		return err
 	}
 	for _, admin := range admins {
 		if err := model.Create(ctx, &models.Notification{
-			UserID: admin.ID, Type: models.NotifyPaymentDisputed, Message: message, Link: new("/admin/escrow"),
+			UserID: admin.ID, Type: kind, Message: message, Link: new("/admin/escrow"),
 		}); err != nil {
 			return err
 		}

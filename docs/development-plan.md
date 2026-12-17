@@ -35,9 +35,9 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
    - Held money has a time limit, `ESCROW_DAYS` (14 by default), fixed for each payment when it arrives. If the owner hasn't signed by then, the developer can end the talks alone and gets the money back.
    - Money lives in wallets: one per user, and Reverta's own `escrow` wallet, whose balance is everything held for all deals. Each movement is an append-only entry, and all balances together always equal the payments received.
    - A payment its deal no longer needs (paid twice, or after the talks ended) goes to the payer's wallet.
-   - A payment disputed with the payer's bank freezes the escrow until an admin closes the dispute at `/admin/escrow`. If Reverta kept the money, it unfreezes and the owner gets the frozen days back. If the bank took it, the money comes off the books and the developer has to pay again.
+   - A payment disputed with the payer's bank freezes the escrow until an admin closes the dispute at `/admin/escrow`. If Reverta kept the money, it unfreezes and the owner gets the frozen days back. If the bank took it, the money comes off the books and the developer has to pay again. If the money had already been released, the owner keeps it and the developer's wallet goes below zero.
    - Refunds go to the developer's wallet by default. Refunding to the original payment method through the provider's API can be added later.
-9. **Confirming a signature must be hard to do by mistake.** The developer's confirmation moves money, so it needs the owner's signed copy on file, a clear statement of the amount being released, and a deliberate confirmation. Later, witnesses join on the platform and attest to what they saw, so each side can trust the other's signatures.
+10. **Confirming a signature must be hard to do by mistake.** The developer's confirmation moves money, so it needs the owner's signed copy on file, a clear statement of the amount being released, and a deliberate confirmation. Later, witnesses join on the platform and attest to what they saw, so each side can trust the other's signatures.
 
 ---
 
@@ -147,11 +147,14 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 - `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal open. Then set the proposal to accepted and the property to `in_talks`, and create the deal as `agreement`. Other open proposals stay open but on hold. The milestones, the escrow hold and turning down the others come later in the agreement flow (decision 7).
 - `EndTalks`: the deal must be at `agreement` and the actor one of its two sides, with a reason. Cancel the deal, reopen the listing, and close the accepted proposal (`rejected` if the owner ended it, `withdrawn` if the developer did). Money in escrow goes back to the developer's wallet. The developer can't do this before the owner's deadline to sign, and nobody can while the payment is disputed.
 - `ReviseAgreement` / `ApproveAgreement`: the deal must be at `agreement` and the version the latest. Acceptance creates version 1 from Reverta's standard draft. A revision counts as its author's agreement and clears the other side's. Nobody can agree without a commencement date after today, and the last milestone always falls when the accepted construction time ends.
+- `AddSignedCopy` / `ConfirmOwnerSigning`: both sides must agree and any upfront payment must be `held` and not disputed. The copy can be one file or a photo of each page. While one is on file, the terms can't change. Once the owner has confirmed, the developer can't take the money back, even after the deadline. The owner can take the confirmation back until the developer confirms, to correct a mistake.
+- `ConfirmDeveloperSigning`: needs the owner's confirmation, the same version, and the exact amount in escrow repeated back. In one transaction: release the money to the owner's wallet, keep the signed text, set the lease dates and `active`, create the milestones, and turn down the other open proposals. It can't be undone.
+- `ReportSignedCopy` / `ReviewSignedCopy`: a developer who finds the owner's copy wrong reports it instead of confirming, and an admin decides at `/admin/escrow`. If the copy is wrong, the owner's confirmation is cancelled and they get half of `ESCROW_DAYS`, counted from the admin's decision, to put it right. After that the developer can end the talks and take the money back.
 - `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
 - `ReturnMilestone`: `submitted` → `pending`, with a note.
 - `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
 - `RecordDeposit` (from the payment provider, after we check the payment with them): `awaiting_deposit` → `held`, with a deposit entry.
-- `ConfirmRelease` (payer or payee): stamps that party's confirmation. When both have confirmed, a release entry is written and the hold becomes `released`, in the same transaction. `RefundHold` (admin) writes a refund entry for a disputed or cancelled hold.
+- `ConfirmRelease` (payer or payee; for rent later, since signing releases the upfront payment): stamps that party's confirmation. When both have confirmed, a release entry is written and the hold becomes `released`, in the same transaction. `RefundHold` (admin) writes a refund entry for a disputed or cancelled hold.
 - `RecordRentPayment` (rejects over-payment).
 - `GenerateRentRecords`: idempotent upsert. Runs when a tenancy is created and daily through `rent:generate` (LS-5).
 - `LeaseSummary`: expected vs collected by month, the overdue list, owner share (collected × bps / 10000), and the countdown to `lease_end`.
@@ -175,6 +178,10 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | POST, PATCH /deals/:id/payments | developer, once both agree | `dealpayments` (open the checkout; check how it went) | decision 9 |
 | GET /wallet | any | `wallets` (own balance and entries) | decision 9 |
 | POST /webhooks/payments/:gateway | the payment provider, signed | `paymentwebhooks` | decision 9 |
+| POST /deals/:id/signed-copies; DELETE /deals/:id/signed-copies/:key | owner, once the money is in escrow | `signedcopies` (private files) | decision 7 |
+| POST, DELETE /deals/:id/owner-signature | owner | `ownersignatures` (confirm; take back before the developer confirms) | decisions 7 and 10 |
+| POST /deals/:id/developer-signature | developer, after the owner | `developersignatures` (binds the deal, releases the money) | decisions 7 and 10 |
+| POST /deals/:id/signed-copy-report | developer, after the owner | `signedcopyreports` | decision 10 |
 | POST /deals/:id/cancellation | parties, before both sign | `cancellations` | decision 7 |
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
@@ -193,6 +200,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | GET/POST /admin/login, POST /admin/logout | `adminsessions` | AU-2 |
 | GET /admin/verification, /admin/verification/:property; POST /admin/properties/:id/title-review | `admintitlereviews` | VR-1, VR-2 |
 | GET /admin/escrow; POST /admin/payments/:id/dispute-outcome | `adminescrow` (balance, book check, disputes, holds, movements), `admindisputes` | decision 9 |
+| POST /admin/deals/:id/signed-copy-review | `adminsignedcopies` | decision 10 |
 | GET /admin/deals, /admin/deals/:id; POST /admin/escrow-holds/:id/deposit, /refund | `admindeals`, `adminescrowdeposits`, `adminescrowrefunds` | escrow decision 3 |
 | POST /admin/deals/:id/handover | `adminhandovers` | rule 8 |
 | GET /admin/notifications | `adminnotifications` | NT-1 |

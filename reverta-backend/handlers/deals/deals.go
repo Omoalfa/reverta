@@ -15,19 +15,32 @@ import (
 	"app/services"
 )
 
-// PersonName is a side of the deal by name only: contact details stay private until the deal binds both.
-type PersonName struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
+// Side is one side of the deal. Its contact details stay private until the deal binds both.
+type Side struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Phone string `json:"phone,omitempty"`
+	Email string `json:"email,omitempty"`
+}
+
+func sideOf(deal models.Deal, user models.User) Side {
+	side := Side{ID: user.ID, Name: user.Name}
+	if deal.IsBinding() {
+		side.Phone, side.Email = user.Phone, user.Email
+	}
+
+	return side
 }
 
 type DealView struct {
 	models.Deal
 	Property  properties.PropertyView `json:"property"`
-	Owner     PersonName              `json:"owner"`
-	Developer PersonName              `json:"developer"`
+	Owner     Side                    `json:"owner"`
+	Developer Side                    `json:"developer"`
 	// Escrow is the upfront payment, from when the developer first goes to pay.
 	Escrow *models.EscrowHold `json:"escrow"`
+	// Documents are the files of the signed agreement.
+	Documents []properties.FileLink `json:"documents"`
 	// EscrowDays is how long the owner will have to sign once the payment is in.
 	EscrowDays int `json:"escrow_days"`
 }
@@ -39,7 +52,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	deal, err = model.Query[models.Deal]().With("proposal", "property", "owner", "developer", "agreement").Find(r, deal.ID)
+	return Respond(r, deal.ID, http.StatusOK)
+}
+
+// Respond answers with the deal as it now stands.
+func Respond(r *web.Request, dealID int64, status int) *web.Response {
+	deal, err := model.Query[models.Deal]().With("proposal", "property", "owner", "developer", "agreement").Find(r, dealID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -48,19 +66,24 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	documents, err := properties.DocumentLinks(r, deal.Documents.V)
+	if err != nil {
+		return web.Fail(err)
+	}
 	hold, err := deal.UpfrontHold(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return web.JSON(DealView{
+		Documents:  documents,
 		Escrow:     hold,
 		EscrowDays: services.From(r).EscrowDays,
 		Deal:       deal,
 		Property:   property,
-		Owner:      PersonName{ID: deal.Owner.ID, Name: deal.Owner.Name},
-		Developer:  PersonName{ID: deal.Developer.ID, Name: deal.Developer.Name},
-	})
+		Owner:      sideOf(deal, *deal.Owner),
+		Developer:  sideOf(deal, *deal.Developer),
+	}).WithStatus(status)
 }
 
 // FromRoute finds the deal in the URL for one of its two sides. Anyone else gets a 404.
@@ -85,6 +108,13 @@ func Conflict(err error) error {
 		actions.ErrNothingToPay:       "This deal has no upfront payment.",
 		actions.ErrAlreadyPaid:        "The upfront payment is already in.",
 		actions.ErrMoneyHeld:          "Your payment is in escrow. You can end the talks on your own once the owner's time to sign runs out.",
+		actions.ErrNotPaid:            "The upfront payment has to be in escrow before anyone signs.",
+		actions.ErrSignedCopyOnFile:   "A signed copy is on file, so the terms can't change. The owner has to remove it first.",
+		actions.ErrNoSignedCopy:       "Upload the signed agreement before you confirm it.",
+		actions.ErrOwnerNotSigned:     "The owner hasn't confirmed the signing yet.",
+		actions.ErrWrongRelease:       "That isn't the amount in escrow. Nothing was released.",
+		actions.ErrAlreadyReported:    "Reverta is already looking into this copy.",
+		actions.ErrOwnerSigned:        "The owner has already confirmed the signing.",
 		actions.ErrMoneyDisputed:      "The payment is disputed with the bank, so its money is frozen. Contact Reverta.",
 	} {
 		if errors.Is(err, refusal) {

@@ -19,6 +19,28 @@ func ViewDeal(deal *models.Deal) auth.Ability[models.User] {
 	}
 }
 
+// SignAsOwner covers the signed copy and the confirmation that goes with it.
+func SignAsOwner(deal *models.Deal) auth.Ability[models.User] {
+	return func(_ context.Context, user *models.User) error {
+		if user.ID != deal.OwnerID {
+			return auth.Deny("Only the property owner uploads and confirms the signed copy.")
+		}
+
+		return nil
+	}
+}
+
+// SignAsDeveloper covers the confirmation that binds the deal, and reporting a wrong signed copy instead.
+func SignAsDeveloper(deal *models.Deal) auth.Ability[models.User] {
+	return func(_ context.Context, user *models.User) error {
+		if user.ID != deal.DeveloperID {
+			return auth.Deny("Only the developer answers the owner's signed copy.")
+		}
+
+		return nil
+	}
+}
+
 func PayUpfront(deal *models.Deal) auth.Ability[models.User] {
 	return func(_ context.Context, user *models.User) error {
 		if user.ID != deal.DeveloperID {

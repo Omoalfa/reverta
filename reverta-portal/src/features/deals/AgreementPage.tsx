@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check, FilePen, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
-import type { Deal } from '../../api/types'
+import type { Deal, DealSide } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Notice } from '../../components/Notice'
 import { formatDay, formatNaira, plural } from '../../lib/format'
@@ -16,6 +16,7 @@ import { AgreementHistory } from './AgreementHistory'
 import { useApproveAgreement, useEndTalks } from './api'
 import { EscrowCard } from './EscrowCard'
 import { LoadedDeal } from './LoadedDeal'
+import { SigningCard } from './SigningCard'
 
 export function AgreementPage() {
   return (
@@ -56,6 +57,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
 
       <Standing deal={deal} stage={stage} viewer={viewer} other={other} />
       <EscrowCard deal={deal} stage={stage} viewer={viewer} other={other} />
+      <SigningCard deal={deal} viewer={viewer} other={other} />
 
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8">
         <div className="flex min-w-0 flex-col gap-8">
@@ -68,7 +70,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-label">Read the full agreement</span>
-              <span className="text-body-sm text-ink-muted">Every clause you’ll both sign, with what you settle below filled in.</span>
+              <span className="text-body-sm text-ink-muted">{stage === 'signed' ? 'Every clause, exactly as you both signed it.' : 'Every clause you’ll both sign, with what you settle below filled in.'}</span>
             </span>
             <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-muted" />
           </Link>
@@ -86,9 +88,31 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
             from={new Date(agreement.commencement_date ?? agreement.history[0].at)}
             viewer={viewer}
           />
+          <Contact side={viewer === 'owner' ? deal.developer : deal.owner} />
         </aside>
       </div>
     </article>
+  )
+}
+
+// Only a binding deal shares these.
+function Contact({ side }: { side: DealSide }) {
+  if (!side.phone && !side.email) return null
+
+  return (
+    <div className="flex flex-col gap-1 border-t border-line pt-5 text-body-sm wrap-anywhere">
+      <h3 className="text-label">Contact {side.name}</h3>
+      {side.phone && (
+        <a href={`tel:${side.phone}`} className="flex min-h-11 items-center text-primary hover:underline md:min-h-0">
+          {side.phone}
+        </a>
+      )}
+      {side.email && (
+        <a href={`mailto:${side.email}`} className="flex min-h-11 items-center text-primary hover:underline md:min-h-0">
+          {side.email}
+        </a>
+      )}
+    </div>
   )
 }
 
@@ -114,13 +138,15 @@ function Actions({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; vie
           End talks
         </button>
       )}
-      <Link
-        to={`/deals/${deal.id}/edit`}
-        className={`rv-btn h-11 justify-center max-sm:flex-1 md:h-10 ${stage === 'undated' ? 'rv-btn-primary' : ''}`}
-      >
-        <FilePen size={20} strokeWidth={1.5} aria-hidden="true" />
-        {stage === 'undated' ? 'Start the agreement' : 'Make changes'}
-      </Link>
+      {deal.documents.length === 0 && (
+        <Link
+          to={`/deals/${deal.id}/edit`}
+          className={`rv-btn h-11 justify-center max-sm:flex-1 md:h-10 ${stage === 'undated' ? 'rv-btn-primary' : ''}`}
+        >
+          <FilePen size={20} strokeWidth={1.5} aria-hidden="true" />
+          {stage === 'undated' ? 'Start the agreement' : 'Make changes'}
+        </Link>
+      )}
       {stage === 'mine' && (
         <button
           type="button"
@@ -188,6 +214,8 @@ function Standing({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; vi
     case 'theirs':
       return <Notice tone="info">You’ve agreed to this version. You’ll get a notification when {other} agrees or sends changes.</Notice>
     case 'settled': {
+      // Once a signed copy is here, the signing card says what happens next.
+      if (deal.documents.length > 0) return null
       const unpaid = deal.proposal.upfront_payment_kobo > 0 && deal.escrow?.status !== 'held'
       const next = unpaid ? `${viewer === 'developer' ? 'you pay' : `${other} pays`} the upfront amount into escrow` : 'you both sign it on paper, with witnesses'
       return (
@@ -204,7 +232,12 @@ function Standing({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; vi
         </Notice>
       )
     }
-    default:
-      return null
+    case 'signed':
+      return (
+        <Notice tone="success">
+          You’ve both signed, so the deal is binding.
+          {deal.lease_start && deal.lease_end && ` The lease runs from ${formatDay(deal.lease_start)} to ${formatDay(deal.lease_end)}.`}
+        </Notice>
+      )
   }
 }

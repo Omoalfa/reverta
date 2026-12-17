@@ -15,6 +15,7 @@ import (
 	"app/handlers/adminescrow"
 	"app/handlers/adminproperties"
 	"app/handlers/adminsessions"
+	"app/handlers/adminsignedcopies"
 	"app/handlers/admintitlereviews"
 	"app/handlers/landing"
 )
@@ -37,6 +38,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/escrow", adminescrow.Index)
 		route.Post("/payments/{payment}/dispute-outcome", admindisputes.Store)
+		route.Post("/deals/{deal}/signed-copy-review", adminsignedcopies.Store)
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

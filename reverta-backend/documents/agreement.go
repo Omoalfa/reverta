@@ -96,7 +96,7 @@ func clauses(deal models.Deal) []Clause {
 	if day := deal.Agreement.CommencementDate; day != nil {
 		commencement = long(*day)
 		deadline = long(day.AddMonths(int(proposal.ConstructionMonths)))
-		expiry = long(day.AddYears(int(proposal.LeaseYears)).AddDays(-1))
+		expiry = long(models.LeaseEnd(*day, proposal.LeaseYears))
 	}
 
 	definitions := []string{

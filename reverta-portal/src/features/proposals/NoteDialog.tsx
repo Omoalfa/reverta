@@ -76,7 +76,7 @@ export function NoteDialog({
           rows={5}
           placeholder={placeholder}
           hint={hint}
-          errors={missing && required ? [required] : (sent.note ?? sent.reason)}
+          errors={missing && required ? [required] : (sent.note ?? sent.reason ?? sent.problem)}
         />
         <FormError error={answer.error} />
         <div className="flex flex-col gap-3 sm:flex-row-reverse">

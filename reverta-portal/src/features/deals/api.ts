@@ -1,11 +1,16 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, ValidationError, api } from '../../api/client'
+import { ApiError, ValidationError, api, upload } from '../../api/client'
 import type { Agreement, AgreementDocument, AgreementTerms, Deal, Payment } from '../../api/types'
 
 export function useDeal(id: number) {
-  return useQuery({ queryKey: ['deals', id], queryFn: () => api<Deal>(`/deals/${id}`) })
+  return useQuery({
+    queryKey: ['deals', id],
+    queryFn: () => api<Deal>(`/deals/${id}`),
+    // Links to the signed copy work for 15 minutes; refetch well before they lapse.
+    refetchInterval: 10 * 60_000,
+  })
 }
 
 // The whole agreement in words. Keyed by version, so a new one is never shown with the old text.
@@ -50,6 +55,55 @@ export function useEndTalks(dealId: number) {
   return useMutation({
     mutationFn: ({ note }: { version: number; note: string }) =>
       api<Deal>(`/deals/${dealId}/cancellation`, { method: 'POST', body: { reason: note } }),
+    ...useRefresh(),
+  })
+}
+
+export function useUploadSignedCopy(dealId: number) {
+  return useMutation({
+    mutationFn: ({ file, onProgress }: { file: File; onProgress: (fraction: number) => void }) => {
+      const form = new FormData()
+      form.append('document', file)
+      return upload<Deal>(`/deals/${dealId}/signed-copies`, form, onProgress)
+    },
+    ...useRefresh(),
+  })
+}
+
+export function useRemoveSignedCopy(dealId: number) {
+  return useMutation({
+    mutationFn: (key: string) => api<Deal>(`/deals/${dealId}/signed-copies/${key}`, { method: 'DELETE' }),
+    ...useRefresh(),
+  })
+}
+
+export function useConfirmOwnerSigning(dealId: number) {
+  return useMutation({
+    mutationFn: (version: number) => api<Deal>(`/deals/${dealId}/owner-signature`, { method: 'POST', body: { version } }),
+    ...useRefresh(),
+  })
+}
+
+export function useTakeBackSigning(dealId: number) {
+  return useMutation({
+    mutationFn: () => api<Deal>(`/deals/${dealId}/owner-signature`, { method: 'DELETE' }),
+    ...useRefresh(),
+  })
+}
+
+export function useReportSignedCopy(dealId: number) {
+  return useMutation({
+    mutationFn: ({ note }: { version: number; note: string }) =>
+      api<Deal>(`/deals/${dealId}/signed-copy-report`, { method: 'POST', body: { problem: note } }),
+    ...useRefresh(),
+  })
+}
+
+// Binds the deal and releases the escrow. The server refuses if `release_kobo` isn't exactly what is held.
+export function useConfirmDeveloperSigning(dealId: number) {
+  return useMutation({
+    mutationFn: (input: { version: number; release_kobo: number }) =>
+      api<Deal>(`/deals/${dealId}/developer-signature`, { method: 'POST', body: input }),
     ...useRefresh(),
   })
 }

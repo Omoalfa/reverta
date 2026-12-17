@@ -6,17 +6,19 @@ import type { Deal, AgreementDocument } from '../../api/types'
 import { EmptyState } from '../../components/EmptyState'
 import { Notice } from '../../components/Notice'
 import { Skeleton } from '../../components/Skeleton'
-import { stageOf } from './agreement'
+import { stageOf, type Stage } from './agreement'
 import { useAgreementDocument } from './api'
 import { LoadedDeal } from './LoadedDeal'
 
 // The agreement written out in full, to read, take to a lawyer and print.
 export function DocumentPage() {
-  return <LoadedDeal id={Number(useParams().id)}>{(deal, viewer) => <FullAgreement deal={deal} settled={stageOf(deal, viewer) === 'settled'} />}</LoadedDeal>
+  return <LoadedDeal id={Number(useParams().id)}>{(deal, viewer) => <FullAgreement deal={deal} stage={stageOf(deal, viewer)} />}</LoadedDeal>
 }
 
-function FullAgreement({ deal, settled }: { deal: Deal; settled: boolean }) {
+function FullAgreement({ deal, stage }: { deal: Deal; stage: Stage }) {
   const { version } = deal.agreement
+  const signed = stage === 'signed'
+  const settled = stage === 'settled'
   const document = useAgreementDocument(deal.id, version)
 
   return (
@@ -29,21 +31,23 @@ function FullAgreement({ deal, settled }: { deal: Deal; settled: boolean }) {
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="text-h3 wrap-anywhere">{deal.property.title}</h2>
-            <p className="text-body-sm text-ink-muted">Written from version {version}. Changes to the agreement show here.</p>
+            <p className="text-body-sm text-ink-muted">{signed ? `Version ${version}, the text you both signed.` : `Written from version ${version}. Changes to the agreement show here.`}</p>
           </div>
           <button type="button" onClick={() => window.print()} disabled={!document.data} className="rv-btn h-11 justify-center max-sm:w-full md:h-10">
             <Printer size={20} strokeWidth={1.5} aria-hidden="true" />
             Print or save as PDF
           </button>
         </div>
-        <Notice tone="info">
-          This is Reverta’s standard wording, not legal advice. Have your own lawyer read it before you sign.
-          {!settled && ' You haven’t both agreed to this version, so it’s a draft.'}
-        </Notice>
+        {!signed && (
+          <Notice tone="info">
+            This is Reverta’s standard wording, not legal advice. Have your own lawyer read it before you sign.
+            {!settled && ' You haven’t both agreed to this version, so it’s a draft.'}
+          </Notice>
+        )}
       </header>
 
       {document.data ? (
-        <Paper document={document.data} status={settled ? `Version ${version}, agreed by both Parties` : `Draft, version ${version}. Not for signing.`} />
+        <Paper document={document.data} status={signed ? `Version ${version}, signed by both Parties` : settled ? `Version ${version}, agreed by both Parties` : `Draft, version ${version}. Not for signing.`} />
       ) : document.isPending ? (
         <Skeleton className="h-[70vh] rounded-md" />
       ) : (

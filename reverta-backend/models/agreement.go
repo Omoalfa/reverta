@@ -1,11 +1,13 @@
 package models
 
 import (
+	"encoding/json"
 	"reflect"
 	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 // Party is which side of a deal takes something on.
@@ -70,8 +72,17 @@ type Agreement struct {
 	History           db.JSON[[]AgreementEvent] `json:"history"`
 	OwnerAgreedAt     *time.Time                `json:"owner_agreed_at"`
 	DeveloperAgreedAt *time.Time                `json:"developer_agreed_at"`
-	CreatedAt         time.Time                 `json:"created_at"`
-	UpdatedAt         time.Time                 `json:"updated_at"`
+	// When each side confirmed that the printed agreement is signed. The owner goes first.
+	OwnerSignedAt     *time.Time `json:"owner_signed_at"`
+	DeveloperSignedAt *time.Time `json:"developer_signed_at"`
+	// SignedText is the document exactly as it was signed, kept from when the deal binds.
+	SignedText *db.JSON[json.RawMessage] `json:"-"`
+	// CopyReportedAt is set while an admin looks into the developer's report that the signed copy is wrong.
+	CopyReportedAt *time.Time `json:"copy_reported_at"`
+	// CopyProblem is what the developer reported. If the admin agreed, it stays until the owner confirms again.
+	CopyProblem *string   `json:"copy_problem"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 
 	Deal *Deal `json:"deal,omitzero" model:"belongs_to"`
 }
@@ -81,9 +92,20 @@ func (a Agreement) IsSettled() bool {
 	return a.OwnerAgreedAt != nil && a.DeveloperAgreedAt != nil
 }
 
+func (a *Agreement) ClearReport() {
+	a.CopyReportedAt, a.CopyProblem = nil, nil
+}
+
 // Record adds a step to the history, about the current version.
 func (a *Agreement) Record(at time.Time, event AgreementEvent) {
 	event.Version = a.Version
 	event.At = at.UTC()
 	a.History.V = append(a.History.V, event)
+}
+
+// ReportedCopies are the agreements whose signed copy an admin has to look at.
+func ReportedCopies() *model.Builder[Agreement] {
+	return model.Query[Agreement]().WhereNotNull("copy_reported_at").WhereHas[Deal]("deal", func(q *model.Builder[Deal]) *model.Builder[Deal] {
+		return q.WhereEq("status", DealAgreement)
+	})
 }

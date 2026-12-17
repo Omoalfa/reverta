@@ -15,9 +15,11 @@ import (
 	"app/handlers/changerequests"
 	"app/handlers/dealpayments"
 	"app/handlers/deals"
+	"app/handlers/developersignatures"
 	"app/handlers/me"
 	"app/handlers/notificationcounts"
 	"app/handlers/notifications"
+	"app/handlers/ownersignatures"
 	"app/handlers/paymentwebhooks"
 	"app/handlers/properties"
 	"app/handlers/propertydocuments"
@@ -26,6 +28,8 @@ import (
 	"app/handlers/proposals"
 	"app/handlers/registrations"
 	"app/handlers/rejections"
+	"app/handlers/signedcopies"
+	"app/handlers/signedcopyreports"
 	"app/handlers/tokens"
 	"app/handlers/wallets"
 	"app/handlers/withdrawals"
@@ -74,5 +78,11 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/deals/{deal}/agreement/approval", agreementapprovals.Store)
 	portal.Post("/deals/{deal}/payments", dealpayments.Store)
 	portal.Patch("/deals/{deal}/payments", dealpayments.Update)
+	portal.Post("/deals/{deal}/signed-copies", signedcopies.Store)
+	portal.Delete("/deals/{deal}/signed-copies/{document}", signedcopies.Destroy)
+	portal.Post("/deals/{deal}/owner-signature", ownersignatures.Store)
+	portal.Delete("/deals/{deal}/owner-signature", ownersignatures.Destroy)
+	portal.Post("/deals/{deal}/signed-copy-report", signedcopyreports.Store)
+	portal.Post("/deals/{deal}/developer-signature", developersignatures.Store)
 	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
 }

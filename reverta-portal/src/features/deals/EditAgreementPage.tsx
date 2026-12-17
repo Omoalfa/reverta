@@ -18,8 +18,8 @@ export function EditAgreementPage() {
   return (
     <LoadedDeal id={Number(useParams().id)}>
       {(deal, viewer, other) =>
-        // Nothing to change once talks are over. The agreement's page says why.
-        deal.status === 'agreement' ? (
+        // Nothing to change once talks are over or a signed copy is on file. The agreement's page says why.
+        deal.status === 'agreement' && deal.documents.length === 0 ? (
           <EditAgreement deal={deal} viewer={viewer} other={other} />
         ) : (
           <Navigate to={`/deals/${deal.id}`} replace />

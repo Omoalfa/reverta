@@ -18,7 +18,7 @@ export function DocumentRow({
 }) {
   return (
     <li className={`flex items-center gap-3 rounded-sm border border-line bg-bg p-3 ${busy ? 'opacity-50' : ''}`}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-primary">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-primary max-[380px]:hidden">
         <FileText size={20} strokeWidth={1.5} aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

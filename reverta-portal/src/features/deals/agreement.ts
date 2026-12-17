@@ -63,13 +63,20 @@ export function isPast(iso: string | null) {
   return iso !== null && new Date(iso) <= new Date()
 }
 
+// Signing waits until both agree and any upfront payment is safely in escrow.
+export function isReadyToSign({ status, agreement, escrow, proposal }: Deal) {
+  if (status !== 'agreement' || !agreement.owner_agreed_at || !agreement.developer_agreed_at) return false
+
+  return proposal.upfront_payment_kobo === 0 || (escrow?.status === 'held' && !escrow.disputed_at)
+}
+
 // The owner may end talks at any time, and the developer too until their money is in escrow. Then they wait for the owner's
-// deadline. A dispute stops both, since nobody can say whose money it is.
-export function canEndTalks({ escrow }: Deal, viewer: Viewer) {
+// deadline, and can't end them at all once the owner has confirmed the signing. A dispute stops both, since nobody can say whose money it is.
+export function canEndTalks({ agreement, escrow }: Deal, viewer: Viewer) {
   if (escrow?.status !== 'held') return true
   if (escrow.disputed_at) return false
 
-  return viewer === 'owner' || isPast(escrow.held_until)
+  return viewer === 'owner' || (!agreement.owner_signed_at && isPast(escrow.held_until))
 }
 
 // Ending talks closes the proposal: turned down if the owner ended them, withdrawn if the developer did.

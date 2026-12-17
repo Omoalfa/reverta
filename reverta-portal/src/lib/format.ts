@@ -59,7 +59,17 @@ export function formatNumber(value: number) {
 }
 
 export function formatNaira(kobo: number) {
-  return `₦${numberFormat.format(Math.round(kobo / 100))}`
+  return `${kobo < 0 ? '−' : ''}₦${numberFormat.format(Math.abs(Math.round(kobo / 100)))}`
+}
+
+// What someone types into a whole-number box: digits only, with no zeros in front.
+export function digits(text: string, max: number) {
+  return text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, max)
+}
+
+// Those digits with commas, to show in the box.
+export function grouped(text: string) {
+  return text ? formatNumber(Number(text)) : ''
 }
 
 // A share held in basis points: 3250 is 32.5%.

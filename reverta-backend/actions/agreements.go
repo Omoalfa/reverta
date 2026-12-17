@@ -72,12 +72,15 @@ func defaultResponsibilities(property models.Property) []models.Responsibility {
 }
 
 // ReviseAgreement puts forward a new version of the agreement. Its author agrees to it by sending it, and the other
-// side has to agree again. version is the one the author was editing.
+// side has to agree again. version is the one the author was editing. Nothing changes while a signed copy is on file.
 func ReviseAgreement(ctx context.Context, deal models.Deal, actorID, version int64, terms models.AgreementTerms, note string) (models.Agreement, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Agreement, error) {
 		deal, agreement, err := lockAgreement(ctx, deal.ID, version)
 		if err != nil {
 			return agreement, err
+		}
+		if len(deal.Documents.V) > 0 {
+			return agreement, ErrSignedCopyOnFile
 		}
 		if agreement.AgreementTerms.Equal(terms) {
 			return agreement, ErrAgreementUnchanged
@@ -136,8 +139,18 @@ func agreedAt(agreement *models.Agreement, deal models.Deal, actorID int64) **ti
 	return &agreement.DeveloperAgreedAt
 }
 
-// lockAgreement locks the deal first, so its talks can't end halfway through a change.
+// lockAgreement locks the agreement for someone who read this version of it.
 func lockAgreement(ctx context.Context, dealID, version int64) (models.Deal, models.Agreement, error) {
+	deal, agreement, err := lockTalks(ctx, dealID)
+	if err == nil && agreement.Version != version {
+		err = ErrAgreementMovedOn
+	}
+
+	return deal, agreement, err
+}
+
+// lockTalks locks the deal before its agreement, so the talks can't end halfway through a change.
+func lockTalks(ctx context.Context, dealID int64) (models.Deal, models.Agreement, error) {
 	deal, err := model.Query[models.Deal]().LockForUpdate().Find(ctx, dealID)
 	if err != nil {
 		return deal, models.Agreement{}, err
@@ -147,9 +160,6 @@ func lockAgreement(ctx context.Context, dealID, version int64) (models.Deal, mod
 	}
 
 	agreement, err := model.Query[models.Agreement]().WhereEq("deal_id", deal.ID).LockForUpdate().First(ctx)
-	if err == nil && agreement.Version != version {
-		err = ErrAgreementMovedOn
-	}
 
 	return deal, agreement, err
 }

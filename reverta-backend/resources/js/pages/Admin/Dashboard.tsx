@@ -5,7 +5,13 @@ import AdminLayout from '../../layouts/AdminLayout';
 import { formatNaira } from '../../lib/labels';
 
 interface Props {
-    stats: { awaiting_review: number; live_deals: number; in_escrow_kobo: number; disputes: number };
+    stats: {
+        awaiting_review: number;
+        live_deals: number;
+        in_escrow_kobo: number;
+        disputes: number;
+        copy_reports: number;
+    };
 }
 
 export default function Dashboard({ stats }: Props) {
@@ -31,9 +37,9 @@ export default function Dashboard({ stats }: Props) {
                         href="/admin/escrow"
                     />
                     <Stat
-                        label="Open disputes"
-                        value={stats.disputes}
-                        sub="Payments a bank may take back"
+                        label="Problems to settle"
+                        value={stats.disputes + stats.copy_reports}
+                        sub="Bank disputes and reported signed copies"
                         href="/admin/escrow"
                     />
                 </div>

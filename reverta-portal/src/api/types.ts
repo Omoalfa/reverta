@@ -113,6 +113,9 @@ export type ProposalEvent = {
 
 export type Person = { id: number; name: string }
 
+/** Phone and email are only there once the deal is binding. */
+export type DealSide = Person & { phone?: string; email?: string }
+
 export type Party = 'owner' | 'developer' | 'both'
 
 /** What the two sides settle between them. Everything else comes from the accepted proposal. */
@@ -131,6 +134,13 @@ export type Agreement = AgreementTerms & {
   /** When each side agreed to the current version. */
   owner_agreed_at: string | null
   developer_agreed_at: string | null
+  /** When each side confirmed that the paper is signed. The owner goes first; the developer's makes the deal binding. */
+  owner_signed_at: string | null
+  developer_signed_at: string | null
+  /** Set while Reverta looks into the developer's report that the signed copy is wrong. */
+  copy_reported_at: string | null
+  /** What the developer reported. If Reverta agreed, it stays until the owner confirms again. */
+  copy_problem: string | null
 }
 
 export type AgreementEvent = {
@@ -164,9 +174,13 @@ export type Deal = {
   status: 'agreement' | 'cancelled' | 'active' | 'construction' | 'leasing' | 'handed_over'
   proposal: Proposal
   property: Property
-  owner: Person
-  developer: Person
+  owner: DealSide
+  developer: DealSide
   agreement: Agreement
+  /** The signed copy: one file, or one for each page. */
+  documents: FileLink[]
+  lease_start: string | null
+  lease_end: string | null
   /** The upfront payment, from when the developer first goes to pay. */
   escrow: EscrowHold | null
   /** How long the owner will have to sign once a payment arrives. */

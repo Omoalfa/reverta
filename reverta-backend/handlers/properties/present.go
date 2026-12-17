@@ -10,7 +10,7 @@ import (
 	"app/models"
 )
 
-// DocumentLinkLifetime is how long a signed link to a title document works.
+// DocumentLinkLifetime is how long a signed link to a private document works.
 const DocumentLinkLifetime = 15 * time.Minute
 
 type FileLink struct {
@@ -56,14 +56,22 @@ func Present(r *web.Request, property models.Property) (PropertyView, error) {
 	}
 
 	view.Address = property.Address
-	view.Documents = []FileLink{}
-	for _, document := range property.Documents.V {
-		link, err := storage.Use("local").TemporaryURL(r, document.Path(), DocumentLinkLifetime)
+	links, err := DocumentLinks(r, property.Documents.V)
+	view.Documents = links
+
+	return view, err
+}
+
+// DocumentLinks gives private files signed links that work for a short while.
+func DocumentLinks(r *web.Request, files []models.File) ([]FileLink, error) {
+	links := []FileLink{}
+	for _, file := range files {
+		link, err := storage.Use("local").TemporaryURL(r, file.Path(), DocumentLinkLifetime)
 		if err != nil {
-			return view, err
+			return links, err
 		}
-		view.Documents = append(view.Documents, FileLink{File: document, URL: link})
+		links = append(links, FileLink{File: file, URL: link})
 	}
 
-	return view, nil
+	return links, nil
 }

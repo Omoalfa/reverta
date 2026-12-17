@@ -128,8 +128,8 @@ function Standing({ property, edit }: { property: Property; edit: string }) {
         tone="info"
         title="In a deal"
         action={
-          <Link to={`/owner/properties/${property.id}/proposals`} className="rv-btn min-h-11 shrink-0 justify-center md:min-h-0">
-            See the terms
+          <Link to={`/deals/${property.deal_id}`} className="rv-btn rv-btn-primary min-h-11 shrink-0 justify-center md:min-h-0">
+            Open the agreement
           </Link>
         }
       >

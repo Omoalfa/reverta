@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import AdminLayout from '../../layouts/AdminLayout';
 import { formatDate, formatNaira } from '../../lib/labels';
@@ -34,6 +34,17 @@ interface Dispute extends DealMoney {
     resolved_at: string | null;
 }
 
+interface CopyReport {
+    deal_id: number;
+    property_id: number;
+    property: string;
+    owner: string;
+    developer: string;
+    problem: string;
+    reported_at: string;
+    files: { key: string; original_name: string; url: string }[];
+}
+
 interface Entry {
     id: number;
     type: string;
@@ -45,18 +56,33 @@ interface Entry {
 
 interface Props {
     books: Books;
+    escrow_days: number;
+    copy_reports: CopyReport[];
     disputes: Dispute[];
     holds: DealMoney[];
     entries: Page<Entry>;
 }
 
-export default function Escrow({ books, disputes, holds, entries }: Props) {
+export default function Escrow({ books, escrow_days, copy_reports, disputes, holds, entries }: Props) {
     return (
         <>
             <Head title="Escrow" />
             <h1 className="font-display text-2xl font-bold tracking-[-0.02em]">Escrow</h1>
 
             <Balance books={books} />
+
+            {copy_reports.length > 0 && (
+                <Section
+                    title="Reported signed copies"
+                    intro="The developer says the owner’s signed copy is wrong, so the deal is on hold."
+                >
+                    <ul className="flex flex-col gap-3">
+                        {copy_reports.map((report) => (
+                            <ReportCard key={report.deal_id} report={report} escrowDays={escrow_days} />
+                        ))}
+                    </ul>
+                </Section>
+            )}
 
             {disputes.length > 0 && (
                 <Section title="Disputed payments" intro="The payer asked their bank for the money back.">
@@ -142,6 +168,7 @@ Escrow.layout = (page: ReactNode) => <AdminLayout>{page}</AdminLayout>;
 
 const entryNames: Record<string, string> = {
     deposit: 'Paid into escrow',
+    release: 'Released to the owner',
     refund: 'Returned to the developer',
     reversed: 'Taken back by the bank',
 };
@@ -202,7 +229,11 @@ function Section({ title, intro, children }: { title: string; intro: string; chi
     );
 }
 
-function DealLine({ money }: { money: DealMoney }) {
+function DealLine({
+    money,
+}: {
+    money: Pick<DealMoney, 'deal_id' | 'property_id' | 'property' | 'owner' | 'developer'>;
+}) {
     return (
         <span className="flex min-w-0 flex-col">
             <Link
@@ -231,18 +262,7 @@ function Deadline({ hold }: { hold: DealMoney }) {
 }
 
 function DisputeCard({ dispute }: { dispute: Dispute }) {
-    const [outcome, setOutcome] = useState<'kept' | 'lost' | ''>('');
     const held = dispute.hold_status === 'held';
-    const note = `note-${dispute.payment_id}`;
-
-    const effects = {
-        kept: held
-            ? 'The money unfreezes, and the owner gets back the days they lost to sign.'
-            : 'The dispute closes and nothing moves.',
-        lost: held
-            ? 'The money leaves escrow, and the developer has to pay again before anyone signs.'
-            : 'The money comes off the developer’s wallet.',
-    };
 
     return (
         <li className="rv-card flex flex-col gap-4">
@@ -260,71 +280,158 @@ function DisputeCard({ dispute }: { dispute: Dispute }) {
                 <span className="text-ink">{dispute.reference}</span> on {dispute.gateway} to see who kept the money.
             </p>
 
-            <Form
+            <DecisionForm
                 action={`/admin/payments/${dispute.payment_id}/dispute-outcome`}
-                method="post"
-                className="flex flex-col gap-4 border-t border-line pt-4"
-            >
-                {({ errors, processing }) => (
-                    <>
-                        <fieldset className="flex flex-col gap-3">
-                            <legend className="mb-2 text-sm font-medium">How did it end?</legend>
-                            {(['kept', 'lost'] as const).map((value) => (
-                                <label key={value} className="flex items-start gap-2 text-sm">
-                                    <input
-                                        type="radio"
-                                        name="outcome"
-                                        value={value}
-                                        required
-                                        checked={outcome === value}
-                                        onChange={() => setOutcome(value)}
-                                        className="mt-0.5 accent-primary"
-                                    />
-                                    <span className="flex flex-col">
-                                        {value === 'kept' ? 'Reverta kept the money' : 'The bank took the money back'}
-                                        <span className="text-ink-muted">{effects[value]}</span>
-                                    </span>
-                                </label>
-                            ))}
-                            {errors.outcome && <p className="text-sm text-danger">{errors.outcome}</p>}
-                        </fieldset>
-
-                        <div className="flex flex-col gap-1">
-                            <label htmlFor={note} className="text-sm font-medium">
-                                How do you know?
-                            </label>
-                            <textarea
-                                id={note}
-                                name="note"
-                                rows={2}
-                                required
-                                maxLength={2000}
-                                aria-invalid={errors.note ? true : undefined}
-                                className="rounded-sm border border-line bg-surface p-3 text-sm aria-invalid:border-danger"
-                            />
-                            {errors.note ? (
-                                <p className="text-sm text-danger">{errors.note}</p>
-                            ) : (
-                                <p className="text-sm text-ink-muted">
-                                    Kept on the deal’s record. This can’t be undone.
-                                </p>
-                            )}
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className={`rv-btn self-start ${outcome === 'lost' ? 'rv-btn-danger' : 'rv-btn-primary'}`}
-                        >
-                            {outcome === 'kept'
-                                ? 'Close and unfreeze'
-                                : outcome === 'lost'
-                                  ? 'Close and take it off the books'
-                                  : 'Close the dispute'}
-                        </button>
-                    </>
-                )}
-            </Form>
+                question="How did it end?"
+                reason="How do you know?"
+                submit="Close the dispute"
+                choices={[
+                    {
+                        value: 'kept',
+                        name: 'Reverta kept the money',
+                        effect: held
+                            ? 'The money unfreezes, and the owner gets back the days they lost to sign.'
+                            : 'The dispute closes and nothing moves.',
+                        submit: 'Close and unfreeze',
+                    },
+                    {
+                        value: 'lost',
+                        name: 'The bank took the money back',
+                        effect: lostEffects[dispute.hold_status] ?? 'The money comes off the developer’s wallet.',
+                        submit: 'Close and take it off the books',
+                        danger: true,
+                    },
+                ]}
+            />
         </li>
+    );
+}
+
+const lostEffects: Record<string, string> = {
+    held: 'The money leaves escrow, and the developer has to pay again before anyone signs.',
+    released:
+        'The owner keeps what they were paid. The developer’s wallet goes below zero until they pay Reverta back.',
+};
+
+function ReportCard({ report, escrowDays }: { report: CopyReport; escrowDays: number }) {
+    return (
+        <li className="rv-card flex flex-col gap-4">
+            <DealLine money={report} />
+            <div className="flex flex-col gap-1 text-sm">
+                <p className="text-ink-muted">
+                    {report.developer} reported this on {formatDate(report.reported_at)}:
+                </p>
+                <p className="wrap-anywhere whitespace-pre-line">{report.problem}</p>
+            </div>
+            <ul className="flex flex-col gap-1 text-sm">
+                {report.files.map((file) => (
+                    <li key={file.key}>
+                        <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium wrap-anywhere text-primary hover:underline"
+                        >
+                            Open {file.original_name}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+
+            <DecisionForm
+                action={`/admin/deals/${report.deal_id}/signed-copy-review`}
+                question="Is the developer right?"
+                reason="What did you find?"
+                submit="Close the report"
+                choices={[
+                    {
+                        value: 'wrong',
+                        name: 'Yes, the copy is wrong',
+                        effect: `${report.owner}’s confirmation is cancelled, and they get ${escrowDays / 2} days to put it right. After that, ${report.developer} can end the talks and take back any money in escrow.`,
+                        submit: 'Cancel the confirmation',
+                        danger: true,
+                    },
+                    {
+                        value: 'fine',
+                        name: 'No, the copy is fine',
+                        effect: `The confirmation stands, and ${report.developer} can confirm the signing.`,
+                        submit: 'Keep the confirmation',
+                    },
+                ]}
+            />
+        </li>
+    );
+}
+
+interface Choice {
+    value: string;
+    name: string;
+    effect: string;
+    submit: string;
+    danger?: boolean;
+}
+
+// A decision that can't be undone, with what each answer does and the reason to keep on record.
+function DecisionForm(props: { action: string; question: string; reason: string; submit: string; choices: Choice[] }) {
+    const [value, setValue] = useState('');
+    const note = useId();
+    const chosen = props.choices.find((choice) => choice.value === value);
+
+    return (
+        <Form action={props.action} method="post" className="flex flex-col gap-4 border-t border-line pt-4">
+            {({ errors, processing }) => (
+                <>
+                    <fieldset className="flex flex-col gap-3">
+                        <legend className="mb-2 text-sm font-medium">{props.question}</legend>
+                        {props.choices.map((choice) => (
+                            <label key={choice.value} className="flex items-start gap-2 text-sm">
+                                <input
+                                    type="radio"
+                                    name="outcome"
+                                    value={choice.value}
+                                    required
+                                    checked={value === choice.value}
+                                    onChange={() => setValue(choice.value)}
+                                    className="mt-0.5 accent-primary"
+                                />
+                                <span className="flex min-w-0 flex-col wrap-anywhere">
+                                    {choice.name}
+                                    <span className="text-ink-muted">{choice.effect}</span>
+                                </span>
+                            </label>
+                        ))}
+                        {errors.outcome && <p className="text-sm text-danger">{errors.outcome}</p>}
+                    </fieldset>
+
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor={note} className="text-sm font-medium">
+                            {props.reason}
+                        </label>
+                        <textarea
+                            id={note}
+                            name="note"
+                            rows={2}
+                            required
+                            maxLength={2000}
+                            aria-invalid={errors.note ? true : undefined}
+                            className="rounded-sm border border-line bg-surface p-3 text-sm aria-invalid:border-danger"
+                        />
+                        {errors.note ? (
+                            <p className="text-sm text-danger">{errors.note}</p>
+                        ) : (
+                            <p className="text-sm text-ink-muted">Kept on the deal’s record. This can’t be undone.</p>
+                        )}
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={processing}
+                        className={`rv-btn self-start ${chosen?.danger ? 'rv-btn-danger' : 'rv-btn-primary'}`}
+                    >
+                        {chosen?.submit ?? props.submit}
+                    </button>
+                </>
+            )}
+        </Form>
     );
 }
