@@ -16,6 +16,7 @@ import { AgreementHistory } from './AgreementHistory'
 import { useApproveAgreement, useEndTalks } from './api'
 import { EscrowCard } from './EscrowCard'
 import { LoadedDeal } from './LoadedDeal'
+import { ProgressCard } from './ProgressCard'
 import { SigningCard } from './SigningCard'
 
 export function AgreementPage() {
@@ -45,7 +46,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h2 className="text-h3 wrap-anywhere md:text-h2">{property.title}</h2>
-              <AgreementBadge stage={stage} other={other} />
+              <AgreementBadge deal={deal} stage={stage} other={other} />
             </div>
             <p className="text-body-sm text-ink-muted wrap-anywhere">
               Agreement with {other}, version {agreement.version}
@@ -56,6 +57,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
       </header>
 
       <Standing deal={deal} stage={stage} viewer={viewer} other={other} />
+      <ProgressCard deal={deal} viewer={viewer} other={other} />
       <EscrowCard deal={deal} stage={stage} viewer={viewer} other={other} />
       <SigningCard deal={deal} viewer={viewer} other={other} />
 
@@ -74,7 +76,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
             </span>
             <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-muted" />
           </Link>
-          <AgreementDetail terms={agreement} leaseYears={proposal.lease_years} viewer={viewer} other={other} />
+          <AgreementDetail terms={agreement} leaseYears={proposal.lease_years} viewer={viewer} other={other} plan={stage !== 'signed'} />
           <AgreementHistory deal={deal} viewer={viewer} other={other} />
         </div>
         <aside aria-label="Accepted terms" className="flex flex-col gap-5 rounded-md border border-line bg-surface p-5 md:sticky md:top-22">
@@ -235,7 +237,11 @@ function Standing({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; vi
     case 'signed':
       return (
         <Notice tone="success">
-          You’ve both signed, so the deal is binding.
+          {deal.status === 'leasing'
+            ? 'Every milestone is approved, so the building is ready to let.'
+            : deal.status === 'construction'
+              ? 'Construction is under way.'
+              : 'You’ve both signed, so the deal is binding.'}
           {deal.lease_start && deal.lease_end && ` The lease runs from ${formatDay(deal.lease_start)} to ${formatDay(deal.lease_end)}.`}
         </Notice>
       )

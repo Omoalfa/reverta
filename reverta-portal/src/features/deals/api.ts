@@ -108,6 +108,47 @@ export function useConfirmDeveloperSigning(dealId: number) {
   })
 }
 
+export function useAddEvidence(milestoneId: number) {
+  return useMutation({
+    mutationFn: ({ file, onProgress }: { file: File; onProgress: (fraction: number) => void }) => {
+      const form = new FormData()
+      form.append('document', file)
+      return upload<Deal>(`/milestones/${milestoneId}/evidence`, form, onProgress)
+    },
+    ...useRefresh(),
+  })
+}
+
+export function useRemoveEvidence(milestoneId: number) {
+  return useMutation({
+    mutationFn: (key: string) => api<Deal>(`/milestones/${milestoneId}/evidence/${key}`, { method: 'DELETE' }),
+    ...useRefresh(),
+  })
+}
+
+// For the two that carry a note, `version` is the milestone the dialog opened on.
+export function useSubmitMilestone() {
+  return useMutation({
+    mutationFn: ({ version, note }: { version: number; note: string }) =>
+      api<Deal>(`/milestones/${version}/submission`, { method: 'POST', body: { note: note || null } }),
+    ...useRefresh(),
+  })
+}
+
+export function useReturnMilestone() {
+  return useMutation({
+    mutationFn: ({ version, note }: { version: number; note: string }) => api<Deal>(`/milestones/${version}/return`, { method: 'POST', body: { note } }),
+    ...useRefresh(),
+  })
+}
+
+export function useApproveMilestone() {
+  return useMutation({
+    mutationFn: (id: number) => api<Deal>(`/milestones/${id}/approval`, { method: 'POST' }),
+    ...useRefresh(),
+  })
+}
+
 // Opens the payment page in this tab. The provider sends the developer back to /deals/:id/payment.
 export function usePayUpfront(dealId: number) {
   const { onError } = useRefresh()

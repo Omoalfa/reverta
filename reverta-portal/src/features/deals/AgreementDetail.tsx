@@ -11,11 +11,14 @@ export function AgreementDetail({
   leaseYears,
   viewer,
   other,
+  plan = true,
 }: {
   terms: AgreementTerms
   leaseYears: number
   viewer: Viewer
   other: string
+  /** Off once the deal is binding, when the milestones are tracked on their own. */
+  plan?: boolean
 }) {
   return (
     <div className="flex flex-col gap-8">
@@ -40,22 +43,24 @@ export function AgreementDetail({
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h3 className="text-h4">Milestones</h3>
-        <ol className="flex flex-col divide-y divide-line rounded-md border border-line bg-surface">
-          {milestones.map(({ name, month }, i) => (
-            <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
-              <span className="min-w-0 text-body wrap-anywhere">{name}</span>
-              <span className="shrink-0 text-right text-label rv-figure">
-                Month {month}
-                {commencement_date && (
-                  <span className="block font-normal text-body-sm text-ink-muted">{formatDay(addMonths(commencement_date, month))}</span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {plan && (
+        <section className="flex flex-col gap-3">
+          <h3 className="text-h4">Milestones</h3>
+          <ol className="flex flex-col divide-y divide-line rounded-md border border-line bg-surface">
+            {milestones.map(({ name, month }, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
+                <span className="min-w-0 text-body wrap-anywhere">{name}</span>
+                <span className="shrink-0 text-right text-label rv-figure">
+                  Month {month}
+                  {commencement_date && (
+                    <span className="block font-normal text-body-sm text-ink-muted">{formatDay(addMonths(commencement_date, month))}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <h3 className="text-h4">Who does what</h3>

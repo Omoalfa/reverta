@@ -139,7 +139,16 @@ function Standing({ property, edit }: { property: Property; edit: string }) {
   }
   if (property.status === 'developed') {
     return (
-      <Notice icon={Building2} tone="info" title="The development is complete">
+      <Notice
+        icon={Building2}
+        tone="info"
+        title="The development is complete"
+        action={
+          <Link to={`/deals/${property.deal_id}`} className="rv-btn min-h-11 shrink-0 justify-center md:min-h-0">
+            Open the agreement
+          </Link>
+        }
+      >
         The developer runs the property until the lease term ends, then hands it back to you.
       </Notice>
     )

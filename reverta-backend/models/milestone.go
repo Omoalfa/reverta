@@ -28,9 +28,14 @@ type Milestone struct {
 	ReturnNote  *string         `json:"return_note"`
 	SubmittedAt *time.Time      `json:"submitted_at"`
 	ApprovedAt  *time.Time      `json:"approved_at"`
-	Evidence    db.JSON[[]File] `json:"evidence" db:",default"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	// ReviewBy is when a submitted milestone counts as approved if the owner still hasn't answered.
+	ReviewBy   *time.Time `json:"review_by"`
+	RemindedAt *time.Time `json:"-"`
+	// AutoApproved is set when that happened.
+	AutoApproved bool            `json:"auto_approved" db:",default"`
+	Evidence     db.JSON[[]File] `json:"evidence" db:",default"`
+	CreatedAt    time.Time       `json:"created_at"`
+	UpdatedAt    time.Time       `json:"updated_at"`
 
 	Deal *Deal `json:"deal,omitzero" model:"belongs_to"`
 }

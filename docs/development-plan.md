@@ -6,7 +6,7 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
 ## Product decisions that override the PRD (14 Dec 2026)
 
 1. **The developer funds construction with their own money.** They recover it, plus profit, from rent over the lease term, then hand the building back. No money is released to the developer per milestone.
-2. **Milestones track progress only (DL-2 to DL-4).** The developer submits each stage with a note and evidence; the landowner approves it or returns it. Milestones carry no amounts. Approving "Approvals obtained" moves the deal to `construction`; approving the final milestone moves it to `leasing`.
+2. **Milestones track progress only (DL-2 to DL-4).** The developer submits each stage with a note and evidence; the landowner approves it or returns it. Milestones carry no amounts. Approving the first one moves the deal to `construction`; approving the final milestone moves it to `leasing`.
 3. **Escrow holds payments until both parties agree to release them (replaces ES-1 to ES-3):**
    - MVP: the developer's **upfront payment to the landowner**. The developer pays it through a normal checkout (decision 9); it's released to the landowner once both sides have confirmed the signing.
    - Later: **rent**, in particular a tenant's first payment, held until landlord and tenant both confirm.
@@ -150,9 +150,10 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 - `AddSignedCopy` / `ConfirmOwnerSigning`: both sides must agree and any upfront payment must be `held` and not disputed. The copy can be one file or a photo of each page. While one is on file, the terms can't change. Once the owner has confirmed, the developer can't take the money back, even after the deadline. The owner can take the confirmation back until the developer confirms, to correct a mistake.
 - `ConfirmDeveloperSigning`: needs the owner's confirmation, the same version, and the exact amount in escrow repeated back. In one transaction: release the money to the owner's wallet, keep the signed text, set the lease dates and `active`, create the milestones, and turn down the other open proposals. It can't be undone.
 - `ReportSignedCopy` / `ReviewSignedCopy`: a developer who finds the owner's copy wrong reports it instead of confirming, and an admin decides at `/admin/escrow`. If the copy is wrong, the owner's confirmation is cancelled and they get half of `ESCROW_DAYS`, counted from the admin's decision, to put it right. After that the developer can end the talks and take the money back.
-- `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
-- `ReturnMilestone`: `submitted` → `pending`, with a note.
-- `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
+- `SubmitMilestone`: the developer uploads evidence first (at least one photo or document), then submits with an optional note. The milestone must be `pending` and every earlier one approved. The owner sees nothing until it's submitted, and nothing can change while they check it.
+- `ReturnMilestone`: `submitted` → `pending`, with a note on what to put right.
+- `FinishReviews` (hourly, scheduled): an owner has `MILESTONE_DAYS` (7 by default) to answer a submitted milestone, fixed when it's submitted. They're reminded in the last third of that time. After it, the milestone counts as approved and is marked `auto_approved`.
+- `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. Since the two sides can rename milestones, their order decides: the first approval moves the deal to `construction`, and the last one moves it to `leasing` and the property to `developed`. The lease dates were set at signing.
 - `RecordDeposit` (from the payment provider, after we check the payment with them): `awaiting_deposit` → `held`, with a deposit entry.
 - `ConfirmRelease` (payer or payee; for rent later, since signing releases the upfront payment): stamps that party's confirmation. When both have confirmed, a release entry is written and the hold becomes `released`, in the same transaction. `RefundHold` (admin) writes a refund entry for a disputed or cancelled hold.
 - `RecordRentPayment` (rejects over-payment).
@@ -186,7 +187,8 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
 | POST /escrow-holds/:id/confirmation | payer or payee | `escrowconfirmations.Store` (releases once both have confirmed) | escrow decision 3 |
-| POST /milestones/:id/submission (multipart), /approval, /return | dev / owner / owner | `milestonesubmissions`, `milestoneapprovals`, `milestonereturns` | DL-3, DL-4, ES-2, LS-1 |
+| POST, DELETE /milestones/:id/evidence (multipart) | dev | `milestoneevidence` | DL-3 |
+| POST /milestones/:id/submission, /approval, /return | dev / owner / owner | `milestonesubmissions`, `milestoneapprovals`, `milestonereturns` | DL-3, DL-4, ES-2, LS-1 |
 | POST /deals/:id/documents | parties | `dealdocuments` | DL-5 |
 | POST /deals/:id/units; PATCH /units/:id; POST /units/:id/tenancies; POST /tenancies/:id/payments | dev | `units`, `tenancies`, `rentpayments` | LS-2, LS-3 |
 | GET /notifications (+ unread count); PATCH /notifications/:id; POST /notifications/read-all | any | `notifications` | NT-1, NT-2 |

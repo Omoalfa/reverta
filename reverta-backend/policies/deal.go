@@ -41,6 +41,26 @@ func SignAsDeveloper(deal *models.Deal) auth.Ability[models.User] {
 	}
 }
 
+func WorkOnMilestones(deal *models.Deal) auth.Ability[models.User] {
+	return func(_ context.Context, user *models.User) error {
+		if user.ID != deal.DeveloperID {
+			return auth.Deny("Only the developer submits milestones.")
+		}
+
+		return nil
+	}
+}
+
+func ReviewMilestones(deal *models.Deal) auth.Ability[models.User] {
+	return func(_ context.Context, user *models.User) error {
+		if user.ID != deal.OwnerID {
+			return auth.Deny("Only the property owner approves milestones or sends them back.")
+		}
+
+		return nil
+	}
+}
+
 func PayUpfront(deal *models.Deal) auth.Ability[models.User] {
 	return func(_ context.Context, user *models.User) error {
 		if user.ID != deal.DeveloperID {

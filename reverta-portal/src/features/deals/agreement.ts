@@ -1,4 +1,4 @@
-import type { AgreementTerms, Deal, Party } from '../../api/types'
+import type { AgreementTerms, Deal, Milestone, Party } from '../../api/types'
 import type { Change } from '../../components/ChangeList'
 import { formatDay } from '../../lib/format'
 import type { Viewer } from '../proposals/proposal'
@@ -57,6 +57,11 @@ export function agreementChanges(before: AgreementTerms, after: AgreementTerms, 
   compare(parties(before), parties(after))
 
   return changes
+}
+
+// Late means not yet submitted once its day is over.
+export function isOverdue({ status, due_date }: Milestone) {
+  return status === 'pending' && new Date(`${due_date}T23:59:59`) < new Date()
 }
 
 export function isPast(iso: string | null) {

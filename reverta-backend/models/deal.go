@@ -81,16 +81,19 @@ const (
 
 // Kinds of ActivityLog, stored in ActivityLog.Action.
 const (
-	ActivityTalksOpened     = "talks_opened"
-	ActivityTalksEnded      = "talks_ended"
-	ActivityUpfrontPaid     = "upfront_paid"
-	ActivityOwnerSigned     = "owner_signed"
-	ActivityDealBound       = "deal_bound"
-	ActivityCopyReported    = "copy_reported"
-	ActivityCopyReviewed    = "copy_reviewed"
-	ActivityOwnerUnsigned   = "owner_unsigned"
-	ActivityPaymentDisputed = "payment_disputed"
-	ActivityDisputeClosed   = "dispute_closed"
+	ActivityTalksOpened        = "talks_opened"
+	ActivityTalksEnded         = "talks_ended"
+	ActivityUpfrontPaid        = "upfront_paid"
+	ActivityOwnerSigned        = "owner_signed"
+	ActivityMilestoneSubmitted = "milestone_submitted"
+	ActivityMilestoneReturned  = "milestone_returned"
+	ActivityMilestoneApproved  = "milestone_approved"
+	ActivityDealBound          = "deal_bound"
+	ActivityCopyReported       = "copy_reported"
+	ActivityCopyReviewed       = "copy_reviewed"
+	ActivityOwnerUnsigned      = "owner_unsigned"
+	ActivityPaymentDisputed    = "payment_disputed"
+	ActivityDisputeClosed      = "dispute_closed"
 )
 
 // ActivityLog records every action on a deal (DL-6). A nil actor means the system acted, such as a scheduled handover.

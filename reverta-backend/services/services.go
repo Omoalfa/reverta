@@ -17,13 +17,16 @@ type Services struct {
 	Payments  payments.Gateways
 	// EscrowDays is how long the owner has to sign once the upfront payment is in. After that the developer may take it back.
 	EscrowDays int
+	// MilestoneDays is how long the owner has to answer a submitted milestone before it counts as approved.
+	MilestoneDays int
 }
 
 func New(env *config.Env, app *laravel.App) Services {
 	return Services{
-		PortalURL:  env.String("PORTAL_URL", "http://localhost:5174"),
-		Payments:   payments.FromEnv(env),
-		EscrowDays: env.Value("ESCROW_DAYS", 14, wholeDays),
+		PortalURL:     env.String("PORTAL_URL", "http://localhost:5174"),
+		Payments:      payments.FromEnv(env),
+		EscrowDays:    env.Value("ESCROW_DAYS", 14, wholeDays),
+		MilestoneDays: env.Value("MILESTONE_DAYS", 7, wholeDays),
 	}
 }
 

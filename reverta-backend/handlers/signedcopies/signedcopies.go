@@ -2,56 +2,28 @@ package signedcopies
 
 import (
 	"net/http"
-	"path"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/date"
 	"go.laravel.com/storage"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions"
 	"app/handlers/deals"
+	"app/handlers/uploads"
 	"app/models"
 	"app/policies"
 )
 
-// AddCopy is one file: the whole agreement, or a photo of one of its pages.
-type AddCopy struct {
-	Document *web.Upload `json:"document"`
-}
-
-func (f *AddCopy) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Document, rule.Required, rule.Mimes("pdf", "jpg", "jpeg", "png"), rule.Max(20480)))
-}
-
-// Store keeps a signed copy on the private disk, where only signed links reach it.
+// Store adds one file: the whole signed agreement, or a photo of one of its pages.
 func Store(r *web.Request) *web.Response {
 	deal, err := ownersDeal(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[AddCopy]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	disk := storage.Use("local")
-	stored, err := form.Document.Store(r, disk, "uploads")
-	if err != nil {
-		return web.Fail(err)
-	}
-	if err := actions.AddSignedCopy(r, deal.ID, models.File{
-		Key:          path.Base(stored),
-		Type:         models.SignedAgreement,
-		OriginalName: form.Document.Name,
-		Mime:         form.Document.ContentType(),
-		Size:         form.Document.Size,
-		UploadedAt:   date.Now(r),
+	if err := uploads.Keep(r, models.SignedAgreement, func(file models.File) error {
+		return actions.AddSignedCopy(r, deal.ID, file)
 	}); err != nil {
-		_ = disk.Delete(r, stored)
 		return web.Fail(deals.Conflict(err))
 	}
 

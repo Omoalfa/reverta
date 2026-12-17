@@ -17,6 +17,10 @@ import (
 	"app/handlers/deals"
 	"app/handlers/developersignatures"
 	"app/handlers/me"
+	"app/handlers/milestoneapprovals"
+	"app/handlers/milestoneevidence"
+	"app/handlers/milestonereturns"
+	"app/handlers/milestonesubmissions"
 	"app/handlers/notificationcounts"
 	"app/handlers/notifications"
 	"app/handlers/ownersignatures"
@@ -85,4 +89,10 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/deals/{deal}/signed-copy-report", signedcopyreports.Store)
 	portal.Post("/deals/{deal}/developer-signature", developersignatures.Store)
 	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
+
+	portal.Post("/milestones/{milestone}/evidence", milestoneevidence.Store)
+	portal.Delete("/milestones/{milestone}/evidence/{file}", milestoneevidence.Destroy)
+	portal.Post("/milestones/{milestone}/submission", milestonesubmissions.Store)
+	portal.Post("/milestones/{milestone}/approval", milestoneapprovals.Store)
+	portal.Post("/milestones/{milestone}/return", milestonereturns.Store)
 }

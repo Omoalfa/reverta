@@ -185,6 +185,29 @@ export type Deal = {
   escrow: EscrowHold | null
   /** How long the owner will have to sign once a payment arrives. */
   escrow_days: number
+  /** The stages of the build, in order. Empty until the deal is binding. */
+  milestones: Milestone[]
+  /** How long the owner has to answer each submitted milestone. */
+  milestone_days: number
+}
+
+export type Milestone = {
+  id: number
+  name: string
+  /** YYYY-MM-DD. */
+  due_date: string
+  status: 'pending' | 'submitted' | 'approved'
+  /** From the developer, with what they submitted. */
+  note: string | null
+  /** From the owner, when they sent it back. */
+  return_note: string | null
+  submitted_at: string | null
+  approved_at: string | null
+  /** After this, a submitted milestone counts as approved. */
+  review_by: string | null
+  auto_approved: boolean
+  /** The owner only gets it once it's submitted. */
+  evidence: FileLink[]
 }
 
 export type EscrowHold = {
