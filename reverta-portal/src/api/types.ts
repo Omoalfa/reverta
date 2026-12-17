@@ -167,6 +167,40 @@ export type Deal = {
   owner: Person
   developer: Person
   agreement: Agreement
+  /** The upfront payment, from when the developer first goes to pay. */
+  escrow: EscrowHold | null
+  /** How long the owner will have to sign once a payment arrives. */
+  escrow_days: number
+}
+
+export type EscrowHold = {
+  status: 'awaiting_deposit' | 'held' | 'released' | 'refunded'
+  amount_kobo: number
+  /** After this the developer may take the money back if the owner hasn't signed. Set once it's held. */
+  held_until: string | null
+  /** Set while the payment is disputed with the payer's bank, which freezes it. */
+  disputed_at: string | null
+}
+
+export type Payment = {
+  id: number
+  reference: string
+  amount_kobo: number
+  status: 'pending' | 'paid' | 'failed' | 'reversed'
+  /** The provider's payment page. */
+  checkout_url: string
+}
+
+export type Wallet = { balance_kobo: number; entries: Page<WalletEntry> }
+
+export type WalletEntry = {
+  id: number
+  type: string
+  /** Negative when money left the wallet. */
+  amount_kobo: number
+  deal_id: number
+  property: string
+  created_at: string
 }
 
 export type Notification = {

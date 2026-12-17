@@ -59,6 +59,19 @@ export function agreementChanges(before: AgreementTerms, after: AgreementTerms, 
   return changes
 }
 
+export function isPast(iso: string | null) {
+  return iso !== null && new Date(iso) <= new Date()
+}
+
+// The owner may end talks at any time, and the developer too until their money is in escrow. Then they wait for the owner's
+// deadline. A dispute stops both, since nobody can say whose money it is.
+export function canEndTalks({ escrow }: Deal, viewer: Viewer) {
+  if (escrow?.status !== 'held') return true
+  if (escrow.disputed_at) return false
+
+  return viewer === 'owner' || isPast(escrow.held_until)
+}
+
 // Ending talks closes the proposal: turned down if the owner ended them, withdrawn if the developer did.
 export function endOfTalks(deal: Deal, viewer: Viewer, other: string) {
   const last = deal.proposal.history.at(-1)

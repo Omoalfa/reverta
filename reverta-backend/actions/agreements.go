@@ -155,20 +155,22 @@ func lockAgreement(ctx context.Context, dealID, version int64) (models.Deal, mod
 }
 
 func tellOtherSide(ctx context.Context, deal models.Deal, actorID int64, kind, message string) error {
-	property, err := model.Find[models.Property](ctx, deal.PropertyID)
-	if err != nil {
-		return err
-	}
-
 	other := deal.OwnerID
 	if actorID == deal.OwnerID {
 		other = deal.DeveloperID
 	}
 
-	return model.Create(ctx, &models.Notification{
-		UserID:  other,
-		Type:    kind,
-		Message: fmt.Sprintf(message, property.Title),
-		Link:    new(fmt.Sprintf("/deals/%d", deal.ID)),
-	})
+	return tellSide(ctx, deal, other, kind, message, dealLink(deal))
 }
+
+// tellSide notifies one side of a deal. message has a place for the property's title.
+func tellSide(ctx context.Context, deal models.Deal, userID int64, kind, message, link string) error {
+	property, err := model.Find[models.Property](ctx, deal.PropertyID)
+	if err != nil {
+		return err
+	}
+
+	return model.Create(ctx, &models.Notification{UserID: userID, Type: kind, Message: fmt.Sprintf(message, property.Title), Link: &link})
+}
+
+func dealLink(deal models.Deal) string { return fmt.Sprintf("/deals/%d", deal.ID) }

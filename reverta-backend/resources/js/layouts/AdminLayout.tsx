@@ -9,7 +9,7 @@ const nav: { label: string; href?: string }[] = [
     { label: 'Overview', href: '/admin' },
     { label: 'Properties', href: '/admin/properties' },
     { label: 'Deals' },
-    { label: 'Escrow' },
+    { label: 'Escrow', href: '/admin/escrow' },
     { label: 'Notifications' },
 ];
 

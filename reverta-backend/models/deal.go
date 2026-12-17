@@ -1,10 +1,12 @@
 package models
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 type DealStatus string
@@ -46,6 +48,20 @@ func (d Deal) IsParty(userID int64) bool {
 	return d.OwnerID == userID || d.DeveloperID == userID
 }
 
+// UpfrontHold finds the escrow for the deal's upfront payment. Nil until the developer first goes to pay.
+func (d Deal) UpfrontHold(ctx context.Context) (*EscrowHold, error) {
+	holds, err := model.Query[EscrowHold]().
+		WhereEq("subject_type", SubjectDeal).
+		WhereEq("subject_id", d.ID).
+		WhereEq("purpose", PurposeUpfrontPayment).
+		Get(ctx)
+	if err != nil || len(holds) == 0 {
+		return nil, err
+	}
+
+	return &holds[0], nil
+}
+
 // Deal document types, stored as File.Type in Deal.Documents.
 const (
 	SignedAgreement  = "agreement"
@@ -55,8 +71,11 @@ const (
 
 // Kinds of ActivityLog, stored in ActivityLog.Action.
 const (
-	ActivityTalksOpened = "talks_opened"
-	ActivityTalksEnded  = "talks_ended"
+	ActivityTalksOpened     = "talks_opened"
+	ActivityTalksEnded      = "talks_ended"
+	ActivityUpfrontPaid     = "upfront_paid"
+	ActivityPaymentDisputed = "payment_disputed"
+	ActivityDisputeClosed   = "dispute_closed"
 )
 
 // ActivityLog records every action on a deal (DL-6). A nil actor means the system acted, such as a scheduled handover.

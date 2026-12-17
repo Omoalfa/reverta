@@ -26,4 +26,8 @@ var All = []db.Migration{
 	{Name: "2026_12_17_090000_create_agreements_table", Run: createAgreementsTable},
 	{Name: "2026_12_17_110000_drop_checks_from_agreements_table", Run: dropChecksFromAgreementsTable},
 	{Name: "2026_12_17_130000_add_address_to_properties_table", Run: addAddressToPropertiesTable},
+	{Name: "2026_12_17_150000_create_payments_table", Run: createPaymentsTable},
+	{Name: "2026_12_17_170000_add_deadline_and_dispute_to_escrow_holds_table", Run: addDeadlineAndDisputeToEscrowHoldsTable},
+	{Name: "2026_12_17_190000_create_wallets_tables", Run: createWalletsTables},
+	{Name: "2026_12_17_210000_track_disputes_on_payments_table", Run: trackDisputesOnPaymentsTable},
 }

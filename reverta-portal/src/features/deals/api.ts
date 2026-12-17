@@ -1,7 +1,8 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, ValidationError, api } from '../../api/client'
-import type { Agreement, AgreementDocument, AgreementTerms, Deal } from '../../api/types'
+import type { Agreement, AgreementDocument, AgreementTerms, Deal, Payment } from '../../api/types'
 
 export function useDeal(id: number) {
   return useQuery({ queryKey: ['deals', id], queryFn: () => api<Deal>(`/deals/${id}`) })
@@ -51,4 +52,36 @@ export function useEndTalks(dealId: number) {
       api<Deal>(`/deals/${dealId}/cancellation`, { method: 'POST', body: { reason: note } }),
     ...useRefresh(),
   })
+}
+
+// Opens the payment page in this tab. The provider sends the developer back to /deals/:id/payment.
+export function usePayUpfront(dealId: number) {
+  const { onError } = useRefresh()
+  return useMutation({
+    mutationFn: () => api<Payment>(`/deals/${dealId}/payments`, { method: 'POST' }),
+    onSuccess: (payment) => window.location.assign(payment.checkout_url),
+    onError,
+  })
+}
+
+const CHECKS = 10
+
+// Asks how the latest payment went, every 3 seconds until there's an answer or it has asked enough. `waiting` is true while it's asking.
+export function usePaymentCheck(dealId: number) {
+  const queryClient = useQueryClient()
+  const check = useQuery({
+    queryKey: ['payment', dealId],
+    queryFn: () => api<Payment>(`/deals/${dealId}/payments`, { method: 'PATCH' }),
+    refetchInterval: ({ state }) => (state.data?.status === 'pending' && state.dataUpdateCount < CHECKS ? 3000 : false),
+    refetchOnWindowFocus: ({ state }) => state.data?.status === 'pending',
+    gcTime: 0,
+  })
+  const status = check.data?.status
+  useEffect(() => {
+    if (status && status !== 'pending') queryClient.invalidateQueries({ queryKey: ['deals'] })
+  }, [status, queryClient])
+
+  const asked = queryClient.getQueryState(['payment', dealId])?.dataUpdateCount ?? 0
+
+  return { ...check, waiting: asked < CHECKS }
 }

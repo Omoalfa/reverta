@@ -13,10 +13,12 @@ import (
 	"app/handlers/apitokens"
 	"app/handlers/cancellations"
 	"app/handlers/changerequests"
+	"app/handlers/dealpayments"
 	"app/handlers/deals"
 	"app/handlers/me"
 	"app/handlers/notificationcounts"
 	"app/handlers/notifications"
+	"app/handlers/paymentwebhooks"
 	"app/handlers/properties"
 	"app/handlers/propertydocuments"
 	"app/handlers/propertyphotos"
@@ -25,6 +27,7 @@ import (
 	"app/handlers/registrations"
 	"app/handlers/rejections"
 	"app/handlers/tokens"
+	"app/handlers/wallets"
 	"app/handlers/withdrawals"
 )
 
@@ -33,9 +36,13 @@ func API(route *routing.Router, cfg *config.Config) {
 	guest.Post("/register", registrations.Store)
 	guest.Post("/login", tokens.Store)
 
+	route.Post("/webhooks/payments/{gateway}", paymentwebhooks.Store)
+
 	portal := route.Middleware(auth.Via(apitokens.User))
 	portal.Get("/me", me.Show)
 	portal.Delete("/auth/session", tokens.Destroy)
+
+	portal.Get("/wallet", wallets.Show)
 
 	portal.Get("/notifications", notifications.Index)
 	portal.Patch("/notifications/{notification}", notifications.Update)
@@ -65,5 +72,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Put("/deals/{deal}/agreement", agreements.Update)
 	portal.Get("/deals/{deal}/agreement/document", agreementdocuments.Show)
 	portal.Post("/deals/{deal}/agreement/approval", agreementapprovals.Store)
+	portal.Post("/deals/{deal}/payments", dealpayments.Store)
+	portal.Patch("/deals/{deal}/payments", dealpayments.Update)
 	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
 }

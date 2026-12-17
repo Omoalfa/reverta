@@ -58,7 +58,7 @@ func AcceptProposal(ctx context.Context, proposal models.Proposal, version int64
 
 // EndTalks cancels a deal that isn't binding yet and reopens the listing, where other proposals still wait. The
 // accepted proposal closes as if its side had withdrawn it or the owner had turned it down, so the developer
-// may send a new one.
+// may send a new one. Money in escrow goes back to the developer's wallet.
 func EndTalks(ctx context.Context, stale models.Deal, actorID int64, reason string) (models.Deal, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Deal, error) {
 		// The property comes first, the same order lockOpenProposal takes.
@@ -75,6 +75,10 @@ func EndTalks(ctx context.Context, stale models.Deal, actorID int64, reason stri
 		}
 		proposal, err := model.Query[models.Proposal]().LockForUpdate().Find(ctx, deal.ProposalID)
 		if err != nil {
+			return deal, err
+		}
+
+		if err := refundEscrow(ctx, deal, actorID); err != nil {
 			return deal, err
 		}
 

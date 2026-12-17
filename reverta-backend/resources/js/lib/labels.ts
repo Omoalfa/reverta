@@ -30,3 +30,7 @@ export function label(value: string | null | undefined) {
 export function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+export function formatNaira(kobo: number) {
+    return `₦${(kobo / 100).toLocaleString('en-NG')}`;
+}

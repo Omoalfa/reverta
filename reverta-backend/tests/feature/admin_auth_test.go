@@ -82,6 +82,7 @@ func TestAdminOverviewCountsWorkWaitingOnAdmins(t *testing.T) {
 	if err := model.Save(client.Context(), &deal); err != nil {
 		t.Fatal(err)
 	}
+	// Nobody has paid this one yet, so it counts for nothing.
 	client.Create(factories.EscrowHold.State(factories.UpfrontPaymentFor(deal, 5_000_000*100)))
 
 	client.ActingAs(&admin).Get("/admin").
@@ -89,7 +90,8 @@ func TestAdminOverviewCountsWorkWaitingOnAdmins(t *testing.T) {
 		AssertProp("admin.name", admin.Name).
 		AssertProp("stats.awaiting_review", 2).
 		AssertProp("stats.live_deals", 1).
-		AssertProp("stats.awaiting_deposit", 1)
+		AssertProp("stats.in_escrow_kobo", 0).
+		AssertProp("stats.disputes", 0)
 }
 
 func TestPagesShareNoAdminWithGuests(t *testing.T) {

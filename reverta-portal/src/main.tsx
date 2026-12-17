@@ -11,6 +11,7 @@ import { RequireAuth, RequireGuest, RequireRole, RoleHome } from './features/aut
 import { AgreementPage } from './features/deals/AgreementPage'
 import { DocumentPage } from './features/deals/DocumentPage'
 import { EditAgreementPage } from './features/deals/EditAgreementPage'
+import { PaymentPage } from './features/deals/PaymentPage'
 import { NotificationsPage } from './features/notifications/NotificationsPage'
 import { BrowsePage } from './features/properties/browse/BrowsePage'
 import { ListingPage } from './features/properties/browse/ListingPage'
@@ -23,6 +24,7 @@ import { MyProposalsPage } from './features/proposals/MyProposalsPage'
 import { ProposePage } from './features/proposals/ProposePage'
 import { ReceivedProposalPage } from './features/proposals/ReceivedProposalPage'
 import { RevisePage } from './features/proposals/RevisePage'
+import { WalletPage } from './features/wallet/WalletPage'
 import { PortalShell } from './layouts/PortalShell'
 
 // Retry a dropped connection or a server fault, but not an answer: a 404 stays a 404.
@@ -50,6 +52,8 @@ const router = createBrowserRouter([
         children: [
           { path: '/notifications', element: <NotificationsPage />, handle: { title: 'Notifications' } },
           { path: '/deals/:id', element: <AgreementPage />, handle: { title: 'Agreement' } },
+          { path: '/deals/:id/payment', element: <PaymentPage />, handle: { title: 'Payment' } },
+          { path: '/wallet', element: <WalletPage />, handle: { title: 'Wallet' } },
           { path: '/deals/:id/document', element: <DocumentPage />, handle: { title: 'Full agreement' } },
           { path: '/deals/:id/edit', element: <EditAgreementPage />, handle: { title: 'Edit agreement' } },
           {

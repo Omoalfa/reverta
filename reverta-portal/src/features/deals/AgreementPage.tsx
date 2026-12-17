@@ -9,11 +9,12 @@ import { formatDay, formatNaira, plural } from '../../lib/format'
 import { NoteDialog } from '../proposals/NoteDialog'
 import type { Viewer } from '../proposals/proposal'
 import { TermsList } from '../proposals/TermsList'
-import { endOfTalks, stageOf, type Stage } from './agreement'
+import { canEndTalks, endOfTalks, stageOf, type Stage } from './agreement'
 import { AgreementBadge } from './AgreementBadge'
 import { AgreementDetail } from './AgreementDetail'
 import { AgreementHistory } from './AgreementHistory'
 import { useApproveAgreement, useEndTalks } from './api'
+import { EscrowCard } from './EscrowCard'
 import { LoadedDeal } from './LoadedDeal'
 
 export function AgreementPage() {
@@ -49,11 +50,12 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
               Agreement with {other}, version {agreement.version}
             </p>
           </div>
-          {deal.status === 'agreement' && <Actions deal={deal} stage={stage} other={other} />}
+          {deal.status === 'agreement' && <Actions deal={deal} stage={stage} viewer={viewer} other={other} />}
         </div>
       </header>
 
       <Standing deal={deal} stage={stage} viewer={viewer} other={other} />
+      <EscrowCard deal={deal} stage={stage} viewer={viewer} other={other} />
 
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8">
         <div className="flex min-w-0 flex-col gap-8">
@@ -90,7 +92,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
   )
 }
 
-function Actions({ deal, stage, other }: { deal: Deal; stage: Stage; other: string }) {
+function Actions({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; viewer: Viewer; other: string }) {
   const { agreement } = deal
   // Each dialog keeps the version on screen when it opened, so nobody agrees to one that arrived behind it.
   const [agreeing, setAgreeing] = useState<number | null>(null)
@@ -100,16 +102,18 @@ function Actions({ deal, stage, other }: { deal: Deal; stage: Stage; other: stri
 
   return (
     <div className="flex flex-wrap gap-3 max-sm:w-full">
-      <button
-        type="button"
-        onClick={() => {
-          end.reset()
-          setEnding(agreement.version)
-        }}
-        className="rv-btn rv-btn-danger h-11 justify-center max-sm:flex-1 md:h-10"
-      >
-        End talks
-      </button>
+      {canEndTalks(deal, viewer) && (
+        <button
+          type="button"
+          onClick={() => {
+            end.reset()
+            setEnding(agreement.version)
+          }}
+          className="rv-btn rv-btn-danger h-11 justify-center max-sm:flex-1 md:h-10"
+        >
+          End talks
+        </button>
+      )}
       <Link
         to={`/deals/${deal.id}/edit`}
         className={`rv-btn h-11 justify-center max-sm:flex-1 md:h-10 ${stage === 'undated' ? 'rv-btn-primary' : ''}`}
@@ -158,7 +162,9 @@ function Actions({ deal, stage, other }: { deal: Deal; stage: Stage; other: stri
         answer={end}
         label="Why are you ending them?"
         placeholder="We can’t agree on a commencement date."
-        hint={`${other} will see this. You can’t undo it: the proposal closes, and the property opens to developers again.`}
+        hint={`${other} will see this. You can’t undo it: the proposal closes, and the property opens to developers again.${
+          deal.escrow?.status === 'held' ? ` The ${formatNaira(deal.escrow.amount_kobo)} in escrow goes back to ${viewer === 'owner' ? other : 'your wallet'}.` : ''
+        }`}
         required="Say why, so they know where things stand."
         submitLabel="End talks"
         danger
@@ -182,12 +188,11 @@ function Standing({ deal, stage, viewer, other }: { deal: Deal; stage: Stage; vi
     case 'theirs':
       return <Notice tone="info">You’ve agreed to this version. You’ll get a notification when {other} agrees or sends changes.</Notice>
     case 'settled': {
-      const upfront = deal.proposal.upfront_payment_kobo
+      const unpaid = deal.proposal.upfront_payment_kobo > 0 && deal.escrow?.status !== 'held'
+      const next = unpaid ? `${viewer === 'developer' ? 'you pay' : `${other} pays`} the upfront amount into escrow` : 'you both sign it on paper, with witnesses'
       return (
         <Notice tone="success">
-          You’ve both agreed to this version.{' '}
-          {upfront > 0 && `Next, ${viewer === 'developer' ? 'you pay' : `${other} pays`} the ${formatNaira(upfront)} upfront payment into escrow. `}
-          Nothing is binding until you both sign. A change now needs you both to agree again.
+          You’ve both agreed to this version. Next, {next}. Nothing is binding until you both sign. A change now needs you both to agree again.
         </Notice>
       )
     }

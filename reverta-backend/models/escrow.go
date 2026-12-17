@@ -38,8 +38,12 @@ type EscrowHold struct {
 	PayerConfirmedAt *time.Time    `json:"payer_confirmed_at"`
 	PayeeConfirmedAt *time.Time    `json:"payee_confirmed_at"`
 	ReleasedAt       *time.Time    `json:"released_at"`
-	CreatedAt        time.Time     `json:"created_at"`
-	UpdatedAt        time.Time     `json:"updated_at"`
+	// HeldUntil is when the developer may take the money back if the owner still hasn't signed.
+	HeldUntil *time.Time `json:"held_until"`
+	// DisputedAt is set when the payer asked their bank for the money back. A disputed hold is frozen.
+	DisputedAt *time.Time `json:"disputed_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
 
 	Payer   *User         `json:"payer,omitzero" model:"belongs_to"`
 	Payee   *User         `json:"payee,omitzero" model:"belongs_to"`
@@ -53,9 +57,10 @@ func (h EscrowHold) IsConfirmedByBoth() bool {
 type EscrowEntryType string
 
 const (
-	EscrowDeposit EscrowEntryType = "deposit"
-	EscrowRelease EscrowEntryType = "release"
-	EscrowRefund  EscrowEntryType = "refund"
+	EscrowDeposit  EscrowEntryType = "deposit"
+	EscrowRelease  EscrowEntryType = "release"
+	EscrowRefund   EscrowEntryType = "refund"
+	EscrowReversal EscrowEntryType = "reversal" // the payer's bank took the deposit back
 )
 
 // Entries are append-only: a database trigger rejects every update and delete.

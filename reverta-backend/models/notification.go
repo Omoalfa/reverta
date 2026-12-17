@@ -14,6 +14,11 @@ const (
 	NotifyTalksEnded               = "talks_ended"
 	NotifyAgreementRevised         = "agreement_revised"
 	NotifyAgreementAgreed          = "agreement_agreed"
+	NotifyUpfrontPaid              = "upfront_paid"
+	NotifyPaymentDisputed          = "payment_disputed"
+	NotifyWalletCredited           = "wallet_credited"
+	NotifyDisputeClosed            = "dispute_closed"
+	NotifyPaymentReversed          = "payment_reversed"
 )
 
 // Notification is an in-app message. Link is a portal or admin path, built when the notification is created.

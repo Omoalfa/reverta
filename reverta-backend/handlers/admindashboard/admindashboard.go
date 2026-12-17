@@ -19,16 +19,21 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	awaitingDeposit, err := model.Query[models.EscrowHold]().WhereEq("status", models.EscrowAwaitingDeposit).Count(r)
+	books, err := models.TakeBooks(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	disputes, err := model.Query[models.Payment]().WhereNotNull("disputed_at").WhereNull("dispute_closed_at").Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("Admin/Dashboard", inertia.Props{
-		"stats": map[string]int{
-			"awaiting_review":  awaitingReview,
-			"live_deals":       liveDeals,
-			"awaiting_deposit": awaitingDeposit,
+		"stats": map[string]any{
+			"awaiting_review": awaitingReview,
+			"live_deals":      liveDeals,
+			"in_escrow_kobo":  books.InEscrowKobo,
+			"disputes":        disputes,
 		},
 	})
 }

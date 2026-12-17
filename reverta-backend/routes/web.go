@@ -11,6 +11,8 @@ import (
 
 	"app/handlers/admin"
 	"app/handlers/admindashboard"
+	"app/handlers/admindisputes"
+	"app/handlers/adminescrow"
 	"app/handlers/adminproperties"
 	"app/handlers/adminsessions"
 	"app/handlers/admintitlereviews"
@@ -32,6 +34,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/properties", adminproperties.Index)
 		route.Get("/properties/{property}", adminproperties.Show)
 		route.Post("/properties/{property}/title-review", admintitlereviews.Store)
+
+		route.Get("/escrow", adminescrow.Index)
+		route.Post("/payments/{payment}/dispute-outcome", admindisputes.Store)
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

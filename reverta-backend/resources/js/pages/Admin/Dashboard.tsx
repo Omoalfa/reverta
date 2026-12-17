@@ -2,9 +2,10 @@ import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import AdminLayout from '../../layouts/AdminLayout';
+import { formatNaira } from '../../lib/labels';
 
 interface Props {
-    stats: { awaiting_review: number; live_deals: number; awaiting_deposit: number };
+    stats: { awaiting_review: number; live_deals: number; in_escrow_kobo: number; disputes: number };
 }
 
 export default function Dashboard({ stats }: Props) {
@@ -15,7 +16,7 @@ export default function Dashboard({ stats }: Props) {
             <div className="flex flex-col gap-6">
                 <h1 className="font-display text-2xl font-bold tracking-[-0.02em]">Overview</h1>
 
-                <div className="flex flex-wrap gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                     <Stat
                         label="Titles to review"
                         value={stats.awaiting_review}
@@ -24,9 +25,16 @@ export default function Dashboard({ stats }: Props) {
                     />
                     <Stat label="Live deals" value={stats.live_deals} sub="Not yet handed back to the owner" />
                     <Stat
-                        label="Awaiting deposit"
-                        value={stats.awaiting_deposit}
-                        sub="Escrow holds with no money in yet"
+                        label="Held in escrow"
+                        value={formatNaira(stats.in_escrow_kobo)}
+                        sub="Upfront payments waiting for a signing"
+                        href="/admin/escrow"
+                    />
+                    <Stat
+                        label="Open disputes"
+                        value={stats.disputes}
+                        sub="Payments a bank may take back"
+                        href="/admin/escrow"
                     />
                 </div>
             </div>
@@ -36,7 +44,7 @@ export default function Dashboard({ stats }: Props) {
 
 Dashboard.layout = (page: ReactNode) => <AdminLayout>{page}</AdminLayout>;
 
-function Stat({ label, value, sub, href }: { label: string; value: number; sub: string; href?: string }) {
+function Stat({ label, value, sub, href }: { label: string; value: number | string; sub: string; href?: string }) {
     const body = (
         <>
             <p className="rv-stat-label">{label}</p>

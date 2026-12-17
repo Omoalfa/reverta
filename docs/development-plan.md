@@ -8,7 +8,7 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
 1. **The developer funds construction with their own money.** They recover it, plus profit, from rent over the lease term, then hand the building back. No money is released to the developer per milestone.
 2. **Milestones track progress only (DL-2 to DL-4).** The developer submits each stage with a note and evidence; the landowner approves it or returns it. Milestones carry no amounts. Approving "Approvals obtained" moves the deal to `construction`; approving the final milestone moves it to `leasing`.
 3. **Escrow holds payments until both parties agree to release them (replaces ES-1 to ES-3):**
-   - MVP: the developer's **upfront payment to the landowner**. An admin records the simulated deposit; it's released to the landowner once both the developer and the landowner confirm.
+   - MVP: the developer's **upfront payment to the landowner**. The developer pays it through a normal checkout (decision 9); it's released to the landowner once both sides have confirmed the signing.
    - Later: **rent**, in particular a tenant's first payment, held until landlord and tenant both confirm.
    - The proposal no longer has an `escrow_commitment`.
 4. **Rental listings come later:** developers and other property owners will be able to list apartments for rent. This isn't in the MVP, but escrow is designed so a hold can belong to a deal now and a tenancy later.
@@ -20,7 +20,7 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
    3. The developer pays the upfront amount into escrow (skipped if it is zero).
    4. Everyone signs the printed document with witnesses. The owner uploads it and confirms the signature first, then the developer.
    5. The developer's confirmation releases the money, turns down the other proposals, creates the milestones and makes the deal binding. Signing grants the handover, which takes effect on the commencement date.
-   6. Either side can end talks before both have confirmed: the escrow is refunded and the listing reopens.
+   6. Either side can end talks before both have confirmed, and the listing reopens. Once the developer has paid, they can't end talks alone; if the owner does, the money goes to the developer's wallet.
 
    **The document (17 Dec 2026).** `documents.Agreement` writes it out from the deal, adapted from a lawyer's agreement for a real one-off deal. By default the developer carries every cost and task: the development, approvals, construction, defects, taxes and maintenance. The owner's only default duty is the one on tenancies. Where the two sides give a responsibility to the owner in Schedule 3, the schedule prevails over the clauses. Everything the platform holds is filled in: names, street address, plot, title documents, commencement, completion and expiry dates, money, units, milestones. The lease ends the day before its anniversary. Lawyers will replace this wording later.
 
@@ -28,6 +28,15 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
 
    This replaces the separate release confirmations for the upfront payment in decision 3. The fixed wording (default, force majeure, disputes, reversion) is a placeholder until a lawyer approves it.
 8. **The owner can be paid upfront, in units, by a share of the rent, or any mix (16 Dec 2026).** A proposal's `owner_units` lists which of the building's `units` go to the owner, who keeps all the rent from them. It may be empty, and can't hold more of a kind than the building has. The rent share applies to the units the developer lets. A deal with neither usually means a larger upfront payment and a shorter lease. A proposal may even offer none of the three, only the building when a short lease ends: the form advises the developer that this rarely gets attention, but lets it through.
+9. **Payments go through a provider that can be swapped (17 Dec 2026).** Paystack first. The `payments` package holds one small `Gateway` interface (open a checkout, check a payment, read a webhook); `PAYMENT_GATEWAY` picks the provider, and a sandbox stands in on a developer's machine.
+   - The developer pays the exact upfront amount like any online order. There are no virtual accounts.
+   - A signed webhook tells us a payment arrived. We always confirm it with the provider before recording it.
+   - The owner then sees that Reverta holds the money. The developer's signing confirmation releases it to the owner's wallet.
+   - Held money has a time limit, `ESCROW_DAYS` (14 by default), fixed for each payment when it arrives. If the owner hasn't signed by then, the developer can end the talks alone and gets the money back.
+   - Money lives in wallets: one per user, and Reverta's own `escrow` wallet, whose balance is everything held for all deals. Each movement is an append-only entry, and all balances together always equal the payments received.
+   - A payment its deal no longer needs (paid twice, or after the talks ended) goes to the payer's wallet.
+   - A payment disputed with the payer's bank freezes the escrow until an admin closes the dispute at `/admin/escrow`. If Reverta kept the money, it unfreezes and the owner gets the frozen days back. If the bank took it, the money comes off the books and the developer has to pay again.
+   - Refunds go to the developer's wallet by default. Refunding to the original payment method through the provider's API can be added later.
 9. **Confirming a signature must be hard to do by mistake.** The developer's confirmation moves money, so it needs the owner's signed copy on file, a clear statement of the amount being released, and a deliberate confirmation. Later, witnesses join on the platform and attest to what they saw, so each side can trust the other's signatures.
 
 ---
@@ -136,12 +145,12 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 ### Core actions (shared by API and admin)
 
 - `AcceptProposal`: in one transaction, lock the property and assert it's `listed` and the proposal open. Then set the proposal to accepted and the property to `in_talks`, and create the deal as `agreement`. Other open proposals stay open but on hold. The milestones, the escrow hold and turning down the others come later in the agreement flow (decision 7).
-- `EndTalks`: the deal must be at `agreement` and the actor one of its two sides, with a reason. Cancel the deal, reopen the listing, and close the accepted proposal (`rejected` if the owner ended it, `withdrawn` if the developer did). It must also refund the upfront payment once that can be paid.
+- `EndTalks`: the deal must be at `agreement` and the actor one of its two sides, with a reason. Cancel the deal, reopen the listing, and close the accepted proposal (`rejected` if the owner ended it, `withdrawn` if the developer did). Money in escrow goes back to the developer's wallet. The developer can't do this before the owner's deadline to sign, and nobody can while the payment is disputed.
 - `ReviseAgreement` / `ApproveAgreement`: the deal must be at `agreement` and the version the latest. Acceptance creates version 1 from Reverta's standard draft. A revision counts as its author's agreement and clears the other side's. Nobody can agree without a commencement date after today, and the last milestone always falls when the accepted construction time ends.
 - `SubmitMilestone`: the milestone must be `pending`, the previous milestones approved and the actor the deal's developer. Store the evidence and set `submitted`.
 - `ReturnMilestone`: `submitted` → `pending`, with a note.
 - `ApproveMilestone`: the milestone must be `submitted` and the actor the landowner. No money moves. The approvals milestone moves the deal to `construction`. The final milestone moves it to `leasing`, sets `lease_start` to today and `lease_end` to start + `lease_years`, and sets the property to `developed`.
-- `RecordDeposit` (admin, simulated): `awaiting_deposit` → `held`, with a deposit entry.
+- `RecordDeposit` (from the payment provider, after we check the payment with them): `awaiting_deposit` → `held`, with a deposit entry.
 - `ConfirmRelease` (payer or payee): stamps that party's confirmation. When both have confirmed, a release entry is written and the hold becomes `released`, in the same transaction. `RefundHold` (admin) writes a refund entry for a disputed or cancelled hold.
 - `RecordRentPayment` (rejects over-payment).
 - `GenerateRentRecords`: idempotent upsert. Runs when a tenancy is created and daily through `rent:generate` (LS-5).
@@ -163,6 +172,9 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | POST /proposals/:id/acceptance, /rejection, /withdrawal | owner / owner / dev | `acceptances`, `rejections`, `withdrawals` | PP-2, 4, 5 |
 | PUT /deals/:id/agreement; POST /deals/:id/agreement/approval | parties, during talks | `agreements`, `agreementapprovals` | decision 7 |
 | GET /deals/:id/agreement/document | parties | `agreementdocuments` | decision 7 |
+| POST, PATCH /deals/:id/payments | developer, once both agree | `dealpayments` (open the checkout; check how it went) | decision 9 |
+| GET /wallet | any | `wallets` (own balance and entries) | decision 9 |
+| POST /webhooks/payments/:gateway | the payment provider, signed | `paymentwebhooks` | decision 9 |
 | POST /deals/:id/cancellation | parties, before both sign | `cancellations` | decision 7 |
 | GET /deals; GET /deals/:id | parties | `deals` (header, terms, `can` flags) | DL-1 |
 | GET /deals/:id/milestones, /escrow, /documents, /lease, /activity | parties | `dealmilestones`, `dealescrow`, `dealdocuments`, `leases`, `dealactivity` | DL-1, ES-3, LS-4, DL-6 |
@@ -180,6 +192,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | GET / (landing), GET /og meta | `landing` | |
 | GET/POST /admin/login, POST /admin/logout | `adminsessions` | AU-2 |
 | GET /admin/verification, /admin/verification/:property; POST /admin/properties/:id/title-review | `admintitlereviews` | VR-1, VR-2 |
+| GET /admin/escrow; POST /admin/payments/:id/dispute-outcome | `adminescrow` (balance, book check, disputes, holds, movements), `admindisputes` | decision 9 |
 | GET /admin/deals, /admin/deals/:id; POST /admin/escrow-holds/:id/deposit, /refund | `admindeals`, `adminescrowdeposits`, `adminescrowrefunds` | escrow decision 3 |
 | POST /admin/deals/:id/handover | `adminhandovers` | rule 8 |
 | GET /admin/notifications | `adminnotifications` | NT-1 |
@@ -198,7 +211,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
   - Public: `/login`, `/signup` (role picker cards, +234 phone), `/forgot-password`, `/reset-password`.
   - Landowner: `/owner`, `/owner/properties`, `/owner/properties/new`, `/owner/properties/:id/edit` (stepped form), `/owner/properties/:id/proposals` (comparison grid).
   - Developer: `/dev`, `/dev/properties` (filters, verified-only on), `/dev/properties/:id`, `/dev/properties/:id/propose` (live summary panel), `/dev/proposals`.
-  - Shared: `/deals`, `/deals/:id` + tabs `milestones`, `escrow`, `documents`, `lease` (nested routes under `DealLayout`), `/notifications`. During talks `/deals/:id` is the agreement, and `/deals/:id/edit` sends a new version of it, and `/deals/:id/document` is the full text to read and print.
+  - Shared: `/deals`, `/deals/:id` + tabs `milestones`, `escrow`, `documents`, `lease` (nested routes under `DealLayout`), `/notifications`. During talks `/deals/:id` is the agreement, and `/deals/:id/edit` sends a new version of it, and `/deals/:id/document` is the full text to read and print. The developer comes back from the checkout to `/deals/:id/payment`. `/wallet` is each user's balance and history.
 - **Polish targets:**
   - ComparisonGrid and the deal room.
   - Skeletons and empty states for every list, the locked-property state, and the escrow states (awaiting deposit, held with who has confirmed, released).
