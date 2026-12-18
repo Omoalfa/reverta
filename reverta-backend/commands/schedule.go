@@ -10,4 +10,5 @@ import (
 
 func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Call("finish-milestone-reviews", actions.FinishReviews).Hourly()
+	s.Call("finish-unit-reviews", actions.FinishUnitReviews).Hourly()
 }

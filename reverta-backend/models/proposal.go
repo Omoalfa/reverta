@@ -2,6 +2,7 @@ package models
 
 import (
 	"reflect"
+	"strings"
 	"time"
 
 	"go.laravel.com/db"
@@ -26,6 +27,13 @@ type UnitGroup struct {
 	Type  string `json:"type"`
 	Count int64  `json:"count"`
 }
+
+// UnitKind is a type of unit without the differences that don't matter: "Shop" and "shop " are one kind.
+func UnitKind(name string) string {
+	return strings.ToLower(strings.TrimSpace(name))
+}
+
+func (g UnitGroup) Kind() string { return UnitKind(g.Type) }
 
 // ProposalTerms are what a developer offers. Money is held in kobo and the owner's rent share in basis points
 // (3000 = 30%), so no amount is ever a float.

@@ -17,7 +17,7 @@ type Services struct {
 	Payments  payments.Gateways
 	// EscrowDays is how long the owner has to sign once the upfront payment is in. After that the developer may take it back.
 	EscrowDays int
-	// MilestoneDays is how long the owner has to answer a submitted milestone before it counts as approved.
+	// MilestoneDays is how long the owner has to answer a submitted milestone, or the units chosen for them, before it counts as approved.
 	MilestoneDays int
 }
 

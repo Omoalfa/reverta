@@ -110,7 +110,7 @@ func ApproveMilestone(ctx context.Context, milestone models.Milestone) error {
 }
 
 // approve accepts a stage. No money moves. The first approval starts construction, and the last one means the building is ready to
-// let. actorID is nil when the owner ran out of time, and news is what the developer hears. The caller holds the locks.
+// let, with its units created. actorID is nil when the owner ran out of time, and news is what the developer hears. The caller holds the locks.
 func approve(ctx context.Context, deal models.Deal, milestone models.Milestone, actorID *int64, news string) error {
 	milestone.Status = models.MilestoneApproved
 	milestone.ApprovedAt = new(date.Now(ctx))
@@ -134,6 +134,9 @@ func approve(ctx context.Context, deal models.Deal, milestone models.Milestone, 
 	}
 
 	deal.Status = models.DealLeasing
+	if err := createUnits(ctx, &deal); err != nil {
+		return err
+	}
 	if err := model.Save(ctx, &deal); err != nil {
 		return err
 	}

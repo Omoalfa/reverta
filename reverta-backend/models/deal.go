@@ -32,8 +32,17 @@ type Deal struct {
 	LeaseEnd     *date.Date      `json:"lease_end"`
 	HandedOverAt *time.Time      `json:"handed_over_at"`
 	Documents    db.JSON[[]File] `json:"documents" db:",default"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
+	// The choice of the owner's units is with the owner once submitted, and settled once approved or when they get none.
+	// The note says what they want instead.
+	OwnerUnitsSubmittedAt *time.Time `json:"owner_units_submitted_at"`
+	OwnerUnitsApprovedAt  *time.Time `json:"owner_units_approved_at"`
+	OwnerUnitsReturnNote  *string    `json:"owner_units_return_note"`
+	// OwnerUnitsReviewBy is when the owner's time to answer runs out and the choice counts as approved.
+	OwnerUnitsReviewBy     *time.Time `json:"owner_units_review_by"`
+	OwnerUnitsRemindedAt   *time.Time `json:"-"`
+	OwnerUnitsAutoApproved bool       `json:"owner_units_auto_approved" db:",default"`
+	CreatedAt              time.Time  `json:"created_at"`
+	UpdatedAt              time.Time  `json:"updated_at"`
 
 	Proposal   *Proposal     `json:"proposal,omitzero" model:"belongs_to"`
 	Property   *Property     `json:"property,omitzero" model:"belongs_to"`
@@ -41,6 +50,7 @@ type Deal struct {
 	Developer  *User         `json:"developer,omitzero" model:"belongs_to"`
 	Agreement  *Agreement    `json:"agreement,omitzero" model:"has_one"`
 	Milestones []Milestone   `json:"milestones,omitzero" model:"has_many"`
+	Units      []Unit        `json:"units,omitzero" model:"has_many"`
 	Activity   []ActivityLog `json:"activity,omitzero" model:"has_many"`
 }
 
@@ -88,6 +98,9 @@ const (
 	ActivityMilestoneSubmitted = "milestone_submitted"
 	ActivityMilestoneReturned  = "milestone_returned"
 	ActivityMilestoneApproved  = "milestone_approved"
+	ActivityOwnerUnitsAssigned = "owner_units_assigned"
+	ActivityOwnerUnitsReturned = "owner_units_returned"
+	ActivityOwnerUnitsApproved = "owner_units_approved"
 	ActivityDealBound          = "deal_bound"
 	ActivityCopyReported       = "copy_reported"
 	ActivityCopyReviewed       = "copy_reviewed"

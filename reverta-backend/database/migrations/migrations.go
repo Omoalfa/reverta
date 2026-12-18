@@ -33,4 +33,7 @@ var All = []db.Migration{
 	{Name: "2026_12_17_230000_add_signatures_to_agreements_table", Run: addSignaturesToAgreementsTable},
 	{Name: "2026_12_17_233000_add_signed_text_and_copy_reports_to_agreements_table", Run: addSignedTextAndCopyReportsToAgreementsTable},
 	{Name: "2026_12_17_235000_add_review_deadline_to_milestones_table", Run: addReviewDeadlineToMilestonesTable},
+	{Name: "2026_12_18_090000_let_units_have_a_manager", Run: letUnitsHaveAManager},
+	{Name: "2026_12_18_110000_set_units_up_for_rent", Run: setUnitsUpForRent},
+	{Name: "2026_12_18_130000_list_units_when_settled", Run: listUnitsWhenSettled},
 }

@@ -10,6 +10,7 @@ import (
 
 	"app/actions"
 	"app/handlers/properties"
+	"app/handlers/units"
 	"app/models"
 	"app/policies"
 	"app/services"
@@ -49,9 +50,11 @@ type DealView struct {
 	Documents []properties.FileLink `json:"documents"`
 	// Milestones are the stages of the build, in order. Empty until the deal binds.
 	Milestones []MilestoneView `json:"milestones"`
+	// Units are those of the building, created when construction ends.
+	Units []units.UnitView `json:"units"`
 	// EscrowDays is how long the owner will have to sign once the payment is in.
 	EscrowDays int `json:"escrow_days"`
-	// MilestoneDays is how long the owner has to answer each submitted milestone.
+	// MilestoneDays is how long the owner has to answer each submitted milestone, and the units chosen for them.
 	MilestoneDays int `json:"milestone_days"`
 }
 
@@ -90,7 +93,13 @@ func Respond(r *web.Request, dealID int64, status int) *web.Response {
 		return web.Fail(err)
 	}
 
+	unitViews, err := unitsOf(r, deal)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return web.JSON(DealView{
+		Units:         unitViews,
 		Milestones:    milestones,
 		Documents:     documents,
 		Escrow:        hold,
@@ -121,6 +130,21 @@ func milestonesOf(r *web.Request, deal models.Deal) ([]MilestoneView, error) {
 	return views, err
 }
 
+func unitsOf(r *web.Request, deal models.Deal) ([]units.UnitView, error) {
+	found, err := model.Query[models.Unit]().WhereEq("deal_id", deal.ID).OrderBy("id").Get(r)
+	if err != nil {
+		return nil, err
+	}
+	views := make([]units.UnitView, len(found))
+	for i, unit := range found {
+		if views[i], err = units.Present(r, *deal.Property, unit); err != nil {
+			return nil, err
+		}
+	}
+
+	return views, nil
+}
+
 // MilestoneFromRoute finds the milestone in the URL, and its deal, for one of the deal's two sides. Anyone else gets a 404.
 func MilestoneFromRoute(r *web.Request) (models.Deal, models.Milestone, error) {
 	milestone, err := model.FromRoute[models.Milestone](r, "milestone")
@@ -148,27 +172,31 @@ func FromRoute(r *web.Request) (models.Deal, error) {
 // Conflict turns an action's refusal into a 409 that says what to do. Other errors pass through.
 func Conflict(err error) error {
 	for refusal, message := range map[error]string{
-		actions.ErrTalksOver:             "The talks on this agreement are over.",
-		actions.ErrAgreementMovedOn:      "The agreement has changed since you opened it. Review the latest version first.",
-		actions.ErrAgreementUnchanged:    "Change something before sending a new version.",
-		actions.ErrNoCommencementDate:    "Choose a commencement date before you agree.",
-		actions.ErrCommencementPassed:    "The commencement date has to be after today. Choose a later one.",
-		actions.ErrNotSettled:            "You both have to agree to the latest version before the payment.",
-		actions.ErrNothingToPay:          "This deal has no upfront payment.",
-		actions.ErrAlreadyPaid:           "The upfront payment is already in.",
-		actions.ErrMoneyHeld:             "Your payment is in escrow. You can end the talks on your own once the owner's time to sign runs out.",
-		actions.ErrNotPaid:               "The upfront payment has to be in escrow before anyone signs.",
-		actions.ErrSignedCopyOnFile:      "A signed copy is on file, so the terms can't change. The owner has to remove it first.",
-		actions.ErrNoSignedCopy:          "Upload the signed agreement before you confirm it.",
-		actions.ErrOwnerNotSigned:        "The owner hasn't confirmed the signing yet.",
-		actions.ErrWrongRelease:          "That isn't the amount in escrow. Nothing was released.",
-		actions.ErrAlreadyReported:       "Reverta is already looking into this copy.",
-		actions.ErrOwnerSigned:           "The owner has already confirmed the signing.",
-		actions.ErrMilestoneWaits:        "The milestone before this one has to be approved first.",
-		actions.ErrMilestoneNotPending:   "This milestone is already with the owner, or approved.",
-		actions.ErrMilestoneNotSubmitted: "This milestone isn't waiting for your answer any more.",
-		actions.ErrNoEvidence:            "Add at least one photo or document before you submit.",
-		actions.ErrMoneyDisputed:         "The payment is disputed with the bank, so its money is frozen. Contact Reverta.",
+		actions.ErrTalksOver:              "The talks on this agreement are over.",
+		actions.ErrAgreementMovedOn:       "The agreement has changed since you opened it. Review the latest version first.",
+		actions.ErrAgreementUnchanged:     "Change something before sending a new version.",
+		actions.ErrNoCommencementDate:     "Choose a commencement date before you agree.",
+		actions.ErrCommencementPassed:     "The commencement date has to be after today. Choose a later one.",
+		actions.ErrNotSettled:             "You both have to agree to the latest version before the payment.",
+		actions.ErrNothingToPay:           "This deal has no upfront payment.",
+		actions.ErrAlreadyPaid:            "The upfront payment is already in.",
+		actions.ErrMoneyHeld:              "Your payment is in escrow. You can end the talks on your own once the owner's time to sign runs out.",
+		actions.ErrNotPaid:                "The upfront payment has to be in escrow before anyone signs.",
+		actions.ErrSignedCopyOnFile:       "A signed copy is on file, so the terms can't change. The owner has to remove it first.",
+		actions.ErrNoSignedCopy:           "Upload the signed agreement before you confirm it.",
+		actions.ErrOwnerNotSigned:         "The owner hasn't confirmed the signing yet.",
+		actions.ErrWrongRelease:           "That isn't the amount in escrow. Nothing was released.",
+		actions.ErrAlreadyReported:        "Reverta is already looking into this copy.",
+		actions.ErrOwnerSigned:            "The owner has already confirmed the signing.",
+		actions.ErrMilestoneWaits:         "The milestone before this one has to be approved first.",
+		actions.ErrMilestoneNotPending:    "This milestone is already with the owner, or approved.",
+		actions.ErrMilestoneNotSubmitted:  "This milestone isn't waiting for your answer any more.",
+		actions.ErrNoEvidence:             "Add at least one photo or document before you submit.",
+		actions.ErrNotLeasing:             "The building has to be finished first.",
+		actions.ErrNoOwnerUnits:           "This deal gives the owner no units.",
+		actions.ErrOwnerUnitsNotOpen:      "The owner's units are already with the owner, or approved.",
+		actions.ErrOwnerUnitsNotSubmitted: "The units aren't waiting for your answer any more.",
+		actions.ErrMoneyDisputed:          "The payment is disputed with the bank, so its money is frozen. Contact Reverta.",
 	} {
 		if errors.Is(err, refusal) {
 			return web.Errorf(http.StatusConflict, "%s", message)

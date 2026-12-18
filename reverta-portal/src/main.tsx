@@ -24,6 +24,8 @@ import { MyProposalsPage } from './features/proposals/MyProposalsPage'
 import { ProposePage } from './features/proposals/ProposePage'
 import { ReceivedProposalPage } from './features/proposals/ReceivedProposalPage'
 import { RevisePage } from './features/proposals/RevisePage'
+import { OwnerUnitsPage } from './features/units/OwnerUnitsPage'
+import { UnitPage } from './features/units/UnitPage'
 import { WalletPage } from './features/wallet/WalletPage'
 import { PortalShell } from './layouts/PortalShell'
 
@@ -55,6 +57,8 @@ const router = createBrowserRouter([
           { path: '/deals/:id/payment', element: <PaymentPage />, handle: { title: 'Payment' } },
           { path: '/wallet', element: <WalletPage />, handle: { title: 'Wallet' } },
           { path: '/deals/:id/document', element: <DocumentPage />, handle: { title: 'Full agreement' } },
+          { path: '/deals/:id/owner-units', element: <OwnerUnitsPage />, handle: { title: 'Choose units' } },
+          { path: '/deals/:id/units/:unitId', element: <UnitPage />, handle: { title: 'Unit' } },
           { path: '/deals/:id/edit', element: <EditAgreementPage />, handle: { title: 'Edit agreement' } },
           {
             path: '/owner',

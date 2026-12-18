@@ -9,6 +9,7 @@ import { formatDay, formatNaira, plural } from '../../lib/format'
 import { NoteDialog } from '../proposals/NoteDialog'
 import type { Viewer } from '../proposals/proposal'
 import { TermsList } from '../proposals/TermsList'
+import { UnitsCard } from '../units/UnitsCard'
 import { canEndTalks, endOfTalks, stageOf, type Stage } from './agreement'
 import { AgreementBadge } from './AgreementBadge'
 import { AgreementDetail } from './AgreementDetail'
@@ -57,6 +58,7 @@ function Agreement({ deal, viewer, other }: { deal: Deal; viewer: Viewer; other:
       </header>
 
       <Standing deal={deal} stage={stage} viewer={viewer} other={other} />
+      <UnitsCard deal={deal} viewer={viewer} other={other} />
       <ProgressCard deal={deal} viewer={viewer} other={other} />
       <EscrowCard deal={deal} stage={stage} viewer={viewer} other={other} />
       <SigningCard deal={deal} viewer={viewer} other={other} />

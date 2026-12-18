@@ -38,6 +38,16 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
    - A payment disputed with the payer's bank freezes the escrow until an admin closes the dispute at `/admin/escrow`. If Reverta kept the money, it unfreezes and the owner gets the frozen days back. If the bank took it, the money comes off the books and the developer has to pay again. If the money had already been released, the owner keeps it and the developer's wallet goes below zero.
    - Refunds go to the developer's wallet by default. Refunding to the original payment method through the provider's API can be added later.
 10. **Confirming a signature must be hard to do by mistake.** The developer's confirmation moves money, so it needs the owner's signed copy on file, a clear statement of the amount being released, and a deliberate confirmation. Later, witnesses join on the platform and attest to what they saw, so each side can trust the other's signatures.
+11. **Letting stays flexible (18 Dec 2026).** A strict process would lose customers.
+    - When the last milestone is approved, the platform creates every unit of the agreed building, with placeholder names like "Mini-flat 1" that can be changed later.
+    - The developer then sets each unit up for rent: name, photos, videos, price, description and facilities. Facilities are typed once for the building and every unit has them. A unit can be given its own list, which then stops following the building's.
+    - At this stage the developer also chooses the owner's units, as many of each kind as agreed. The owner approves the choice or asks for others with a note. Until then the developer manages every unit. If the owner gets no units, there is nothing to choose. An owner who stays silent is reminded, and after `MILESTONE_DAYS` (7) the choice counts as approved.
+    - Every unit is listed for rent as soon as the owner's units are settled.
+    - Each unit has a manager, who sets it up, lets it and collects its rent: the developer, or the owner for their own units once approved. Both sides see everything about every unit, including prices and tenants.
+    - Rent can be paid two ways. The manager fills in the tenant's details, collects the rent by hand and records it, or shares a payment link with the tenant. Both will also work for units outside a deal.
+    - Rent is yearly (the default), monthly or daily.
+    - The owner's share is worked out on all the rent actually collected, with no costs taken off. The developer sends it by hand, from their wallet on the platform or outside it with evidence attached, and the owner confirms they got it. Nothing is split automatically.
+    - Later: a tenant platform where vetted tenants apply, pay directly and report maintenance. Who pays for repairs to the owner's units during the lease is left open for now.
 
 ---
 
@@ -131,7 +141,7 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | milestones | deal_id, name, position, due_date, status (`pending`/`submitted`/`approved`), note, return_note, submitted_at, approved_at, evidence (jsonb `[]File`) | unique (deal_id, position) |
 | escrow_holds | subject (`subject_type`/`subject_id`: a deal now, a tenancy later), purpose (`upfront_payment`/`rent`), payer_id, payee_id, amount_kobo, status (`awaiting_deposit`/`held`/`released`/`refunded`), payer_confirmed_at, payee_confirmed_at, released_at | `CHECK (amount_kobo > 0)`; one upfront-payment hold per deal |
 | escrow_entries | hold_id, type (`deposit`/`release`/`refund`), amount_kobo, created_by | append-only (trigger) |
-| units | property_id, deal_id (nullable: set while managed under a deal), label, unit_type, rent_kobo, rent_cycle (`day`/`month`/`year`) | unique (property_id, label). Rent is the asking price. Units outlive the deal, ready for direct rentals after handover |
+| units | property_id, deal_id (nullable: set while managed under a deal), manager_id, label, unit_type, for_owner, description, facilities (jsonb, null = the building's `unit_facilities`), photos, videos, rent_kobo (nullable until decided), rent_cycle (`day`/`month`/`year`) | unique (property_id, label). Rent is the asking price. Units outlive the deal, ready for direct rentals after handover |
 | tenancies | unit_id, tenant_name, tenant_phone, rent_kobo, rent_cycle, start_date (any day), end_date (nullable) | the agreed terms. Yearly is the usual residential let; a shortlet is a `day` tenancy whose end_date is check-out |
 | rent_payments | tenancy_id, period_start, period_end (any dates; one year, one month, or a whole stay), amount_due_kobo, amount_paid_kobo, paid_at | unique (tenancy_id, period_start); end > start; paid between 0 and due. Rent is due in advance on period_start. Status is **derived** (`RentPayment.Status`): paid / partial / overdue (not paid in full more than the grace days, default 5, after period_start) / upcoming |
 | notifications | user_id, type, message, link (portal or admin path), read_at | in-app only |
@@ -190,7 +200,11 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | POST, DELETE /milestones/:id/evidence (multipart) | dev | `milestoneevidence` | DL-3 |
 | POST /milestones/:id/submission, /approval, /return | dev / owner / owner | `milestonesubmissions`, `milestoneapprovals`, `milestonereturns` | DL-3, DL-4, ES-2, LS-1 |
 | POST /deals/:id/documents | parties | `dealdocuments` | DL-5 |
-| POST /deals/:id/units; PATCH /units/:id; POST /units/:id/tenancies; POST /tenancies/:id/payments | dev | `units`, `tenancies`, `rentpayments` | LS-2, LS-3 |
+| PUT /deals/:id/owner-units | developer, once the building is finished | `ownerunits` | decision 11 |
+| POST /deals/:id/owner-units/approval, /return | owner | `ownerunitapprovals`, `ownerunitreturns` | decision 11 |
+| PUT /deals/:id/facilities | developer | `facilities` (shared by every unit) | decision 11 |
+| PATCH /units/:id; POST, DELETE /units/:id/photos, /videos | the unit's manager | `units`, `unitphotos`, `unitvideos` | LS-2 |
+| POST /units/:id/tenancies; POST /tenancies/:id/payments | the unit's manager | `tenancies`, `rentpayments` | LS-2, LS-3 |
 | GET /notifications (+ unread count); PATCH /notifications/:id; POST /notifications/read-all | any | `notifications` | NT-1, NT-2 |
 | GET /files/:signed | signed URL | `files` (streams from the private disk) | PR-2, DL-3 |
 

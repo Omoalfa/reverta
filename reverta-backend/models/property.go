@@ -85,8 +85,10 @@ type Property struct {
 	Status            PropertyStatus  `json:"status" db:",default"`
 	Photos            db.JSON[[]File] `json:"photos" db:",default"`
 	Documents         db.JSON[[]File] `json:"documents" db:",default"`
-	CreatedAt         time.Time       `json:"created_at"`
-	UpdatedAt         time.Time       `json:"updated_at"`
+	// UnitFacilities are what every unit in the building has, unless a unit has its own list.
+	UnitFacilities db.JSON[[]string] `json:"unit_facilities" db:",default"`
+	CreatedAt      time.Time         `json:"created_at"`
+	UpdatedAt      time.Time         `json:"updated_at"`
 
 	Owner     *User      `json:"owner,omitzero" model:"belongs_to"`
 	Proposals []Proposal `json:"proposals,omitzero" model:"has_many"`

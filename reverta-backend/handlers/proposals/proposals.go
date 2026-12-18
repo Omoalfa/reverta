@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -86,10 +85,7 @@ type UnitGroup struct {
 	Count int64  `json:"count"`
 }
 
-// kind is the type without the differences that don't matter: "Shop" and "shop " are one kind.
-func (g UnitGroup) kind() string {
-	return strings.ToLower(strings.TrimSpace(g.Type))
-}
+func (g UnitGroup) kind() string { return models.UnitKind(g.Type) }
 
 func (g *UnitGroup) Rules() validation.Rules {
 	return validation.For(g,

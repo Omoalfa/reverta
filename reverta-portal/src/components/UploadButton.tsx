@@ -3,14 +3,18 @@ import { useRef, useState } from 'react'
 
 import { firstError } from '../api/client'
 
-const maxBytes = 20 * 1024 * 1024
-const accepted = ['application/pdf', 'image/jpeg', 'image/png']
+const kinds = {
+  document: { accepted: ['application/pdf', 'image/jpeg', 'image/png'], maxMB: 20, wrong: 'Upload a PDF, JPG or PNG.', smaller: 'Upload a smaller scan.' },
+  video: { accepted: ['video/mp4', 'video/quicktime', 'video/webm'], maxMB: 100, wrong: 'Upload an MP4, MOV or WebM video.', smaller: 'Upload a shorter video.' },
+}
 
-// Picks PDFs or photos and sends them one after the other. What goes wrong is given to `onError`, or null when a new try starts.
+// Picks PDFs and photos, or videos, and sends them one after the other. What goes wrong is given to `onError`, or null when a new try starts.
 export function UploadButton({
   label,
   about,
+  kind = 'document',
   multiple = false,
+  disabled = false,
   upload,
   onError,
   className = '',
@@ -18,19 +22,22 @@ export function UploadButton({
   label: string
   /** What the files are, for screen readers. */
   about: string
+  kind?: keyof typeof kinds
   multiple?: boolean
+  disabled?: boolean
   upload: (file: File, onProgress: (fraction: number) => void) => Promise<unknown>
   onError: (message: string | null) => void
   className?: string
 }) {
   const [progress, setProgress] = useState<number | null>(null)
+  const { accepted, maxMB, wrong, smaller } = kinds[kind]
   const input = useRef<HTMLInputElement>(null)
 
   async function send(files: File[]) {
     if (files.length === 0) return
     onError(null)
-    if (files.some((file) => !accepted.includes(file.type))) return onError('Upload a PDF, JPG or PNG.')
-    if (files.some((file) => file.size > maxBytes)) return onError(`${files.length > 1 ? 'One of the files' : 'That file'} is over 20 MB. Upload a smaller scan.`)
+    if (files.some((file) => !accepted.includes(file.type))) return onError(wrong)
+    if (files.some((file) => file.size > maxMB * 1024 * 1024)) return onError(`${files.length > 1 ? 'One of the files' : 'That file'} is over ${maxMB} MB. ${smaller}`)
 
     setProgress(0)
     try {
@@ -46,7 +53,7 @@ export function UploadButton({
 
   return (
     <>
-      <button type="button" className={`rv-btn ${className}`} onClick={() => input.current?.click()} disabled={progress !== null}>
+      <button type="button" className={`rv-btn ${className}`} onClick={() => input.current?.click()} disabled={disabled || progress !== null}>
         {progress !== null ? (
           <LoaderCircle size={20} strokeWidth={1.5} aria-hidden="true" className="animate-spin" />
         ) : (

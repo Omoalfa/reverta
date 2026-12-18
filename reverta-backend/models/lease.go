@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 )
 
 // RentCycle is how often rent falls due: yearly for most residential lets, per day for shortlets.
@@ -17,20 +18,31 @@ const (
 
 // A Unit belongs to its property for good. DealID is set while a developer manages it under a lease-and-develop
 // deal, and is nil once the property is handed back or rented out directly. Its rent is the asking price;
-// each tenancy records what was actually agreed...
+// each tenancy records what was actually agreed. ManagerID is who lets it and collects its rent.
 type Unit struct {
 	ID         int64     `json:"id"`
 	PropertyID int64     `json:"property_id"`
 	DealID     *int64    `json:"deal_id"`
+	ManagerID  int64     `json:"manager_id"`
 	Label      string    `json:"label"`
 	UnitType   string    `json:"unit_type"`
-	RentKobo   int64     `json:"rent_kobo"`
+	RentKobo   *int64    `json:"rent_kobo"` // nil until the manager decides it
 	RentCycle  RentCycle `json:"rent_cycle"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	// ForOwner marks the units chosen for the owner, who manages them once they approve the choice.
+	ForOwner    bool    `json:"for_owner" db:",default"`
+	Description *string `json:"description"`
+	// Facilities are nil while the unit has those of its building, Property.UnitFacilities.
+	Facilities *db.JSON[[]string] `json:"facilities"`
+	Photos     db.JSON[[]File]    `json:"photos" db:",default"`
+	Videos     db.JSON[[]File]    `json:"videos" db:",default"`
+	// ListedAt is when the unit went up for rent: as soon as it's settled which units are the owner's.
+	ListedAt  *time.Time `json:"listed_at"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 
 	Property  *Property `json:"property,omitzero" model:"belongs_to"`
 	Deal      *Deal     `json:"deal,omitzero" model:"belongs_to"`
+	Manager   *User     `json:"manager,omitzero" model:"belongs_to"`
 	Tenancies []Tenancy `json:"tenancies,omitzero" model:"has_many"`
 }
 

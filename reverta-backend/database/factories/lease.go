@@ -14,16 +14,17 @@ var Unit = factory.New(func(fake *factory.Faker) models.Unit {
 	return models.Unit{
 		Label:     fmt.Sprintf("Flat %d", fake.Number(1, 99)),
 		UnitType:  pick(fake, []string{"2-bed flat", "3-bed flat", "Shop"}),
-		RentKobo:  int64(fake.Number(15, 60)) * 100_000 * naira,
+		RentKobo:  new(int64(fake.Number(15, 60)) * 100_000 * naira),
 		RentCycle: models.RentPerYear,
 	}
-}).For("property", Property)
+}).For("property", Property).For("manager", User)
 
 // UnderDeal puts a unit on the deal's property, managed under that deal.
 func UnderDeal(deal models.Deal) func(*factory.Faker, *models.Unit) {
 	return func(_ *factory.Faker, unit *models.Unit) {
 		unit.PropertyID = deal.PropertyID
 		unit.DealID = &deal.ID
+		unit.ManagerID = deal.DeveloperID
 	}
 }
 
@@ -33,7 +34,7 @@ func Labelled(_ *factory.Faker, unit *models.Unit, i int) {
 }
 
 func ShortletUnit(fake *factory.Faker, unit *models.Unit) {
-	unit.RentKobo = int64(fake.Number(30, 90)) * 1_000 * naira
+	unit.RentKobo = new(int64(fake.Number(30, 90)) * 1_000 * naira)
 	unit.RentCycle = models.RentPerDay
 }
 

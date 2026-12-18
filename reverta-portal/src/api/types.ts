@@ -58,6 +58,8 @@ export type Property = {
   title_reviewed_at: string | null
   status: PropertyStatus
   photos: FileLink[]
+  /** What every unit in the building has, unless a unit has its own list. */
+  unit_facilities: string[]
   documents?: FileLink[]
   document_types: string[]
   proposals_count?: number
@@ -187,8 +189,43 @@ export type Deal = {
   escrow_days: number
   /** The stages of the build, in order. Empty until the deal is binding. */
   milestones: Milestone[]
-  /** How long the owner has to answer each submitted milestone. */
+  /** How long the owner has to answer each submitted milestone, and the units chosen for them. */
   milestone_days: number
+  /** Created when construction ends. Empty until then. */
+  units: Unit[]
+  /** When the developer chose the owner's units, and when that was settled: accepted, out of time, or none to choose. */
+  owner_units_submitted_at: string | null
+  owner_units_approved_at: string | null
+  /** What the owner wanted instead, when they sent the choice back. */
+  owner_units_return_note: string | null
+  /** After this, the choice counts as approved. */
+  owner_units_review_by: string | null
+  owner_units_auto_approved: boolean
+}
+
+export type RentCycle = 'year' | 'month' | 'day'
+
+export type Unit = {
+  id: number
+  property_id: number
+  deal_id: number | null
+  /** Who sets it up, lets it and collects its rent. */
+  manager_id: number
+  label: string
+  unit_type: string
+  /** Null until its manager decides it. */
+  rent_kobo: number | null
+  rent_cycle: RentCycle
+  /** Chosen for the owner, who manages it once that is settled. */
+  for_owner: boolean
+  description: string | null
+  /** Its own, or the building's while `own_facilities` is false. */
+  facilities: string[]
+  own_facilities: boolean
+  photos: FileLink[]
+  videos: FileLink[]
+  /** When it went up for rent. */
+  listed_at: string | null
 }
 
 export type Milestone = {

@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/web"
 
 	"app/handlers/acceptances"
 	"app/handlers/agreementapprovals"
@@ -16,6 +17,7 @@ import (
 	"app/handlers/dealpayments"
 	"app/handlers/deals"
 	"app/handlers/developersignatures"
+	"app/handlers/facilities"
 	"app/handlers/me"
 	"app/handlers/milestoneapprovals"
 	"app/handlers/milestoneevidence"
@@ -24,6 +26,9 @@ import (
 	"app/handlers/notificationcounts"
 	"app/handlers/notifications"
 	"app/handlers/ownersignatures"
+	"app/handlers/ownerunitapprovals"
+	"app/handlers/ownerunitreturns"
+	"app/handlers/ownerunits"
 	"app/handlers/paymentwebhooks"
 	"app/handlers/properties"
 	"app/handlers/propertydocuments"
@@ -35,6 +40,9 @@ import (
 	"app/handlers/signedcopies"
 	"app/handlers/signedcopyreports"
 	"app/handlers/tokens"
+	"app/handlers/unitphotos"
+	"app/handlers/units"
+	"app/handlers/unitvideos"
 	"app/handlers/wallets"
 	"app/handlers/withdrawals"
 )
@@ -45,6 +53,9 @@ func API(route *routing.Router, cfg *config.Config) {
 	guest.Post("/login", tokens.Store)
 
 	route.Post("/webhooks/payments/{gateway}", paymentwebhooks.Store)
+
+	// Forms may be 16 MiB by default. Documents may be 20 MB each, and videos 100 MB.
+	documents, videos := web.Limits{Uploads: 21 << 20}, web.Limits{Uploads: 101 << 20}
 
 	portal := route.Middleware(auth.Via(apitokens.User))
 	portal.Get("/me", me.Show)
@@ -63,7 +74,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Patch("/properties/{property}", properties.Update)
 	portal.Post("/properties/{property}/photos", propertyphotos.Store)
 	portal.Delete("/properties/{property}/photos/{photo}", propertyphotos.Destroy)
-	portal.Post("/properties/{property}/documents", propertydocuments.Store)
+	portal.Post("/properties/{property}/documents", propertydocuments.Store).Limits(documents)
 	portal.Delete("/properties/{property}/documents/{document}", propertydocuments.Destroy)
 
 	portal.Get("/proposals", proposals.Index)
@@ -82,7 +93,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/deals/{deal}/agreement/approval", agreementapprovals.Store)
 	portal.Post("/deals/{deal}/payments", dealpayments.Store)
 	portal.Patch("/deals/{deal}/payments", dealpayments.Update)
-	portal.Post("/deals/{deal}/signed-copies", signedcopies.Store)
+	portal.Post("/deals/{deal}/signed-copies", signedcopies.Store).Limits(documents)
 	portal.Delete("/deals/{deal}/signed-copies/{document}", signedcopies.Destroy)
 	portal.Post("/deals/{deal}/owner-signature", ownersignatures.Store)
 	portal.Delete("/deals/{deal}/owner-signature", ownersignatures.Destroy)
@@ -90,9 +101,20 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/deals/{deal}/developer-signature", developersignatures.Store)
 	portal.Post("/deals/{deal}/cancellation", cancellations.Store)
 
-	portal.Post("/milestones/{milestone}/evidence", milestoneevidence.Store)
+	portal.Post("/milestones/{milestone}/evidence", milestoneevidence.Store).Limits(documents)
 	portal.Delete("/milestones/{milestone}/evidence/{file}", milestoneevidence.Destroy)
 	portal.Post("/milestones/{milestone}/submission", milestonesubmissions.Store)
 	portal.Post("/milestones/{milestone}/approval", milestoneapprovals.Store)
 	portal.Post("/milestones/{milestone}/return", milestonereturns.Store)
+
+	portal.Put("/deals/{deal}/facilities", facilities.Update)
+	portal.Put("/deals/{deal}/owner-units", ownerunits.Update)
+	portal.Post("/deals/{deal}/owner-units/approval", ownerunitapprovals.Store)
+	portal.Post("/deals/{deal}/owner-units/return", ownerunitreturns.Store)
+
+	portal.Patch("/units/{unit}", units.Update)
+	portal.Post("/units/{unit}/photos", unitphotos.Store)
+	portal.Delete("/units/{unit}/photos/{file}", unitphotos.Destroy)
+	portal.Post("/units/{unit}/videos", unitvideos.Store).Limits(videos)
+	portal.Delete("/units/{unit}/videos/{file}", unitvideos.Destroy)
 }

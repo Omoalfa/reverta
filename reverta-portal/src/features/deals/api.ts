@@ -23,7 +23,7 @@ export function useAgreementDocument(dealId: number, version: number) {
 
 // A deal shows on its property and its proposal too, so all three reload after a write. They reload after a
 // refusal as well: it means the other side got there first, and the fresh copy shows what they did.
-function useRefresh() {
+export function useRefresh() {
   const queryClient = useQueryClient()
   const refresh = () => Promise.all(['deals', 'proposals', 'properties'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
 
