@@ -37,8 +37,10 @@ import (
 	"app/handlers/proposals"
 	"app/handlers/registrations"
 	"app/handlers/rejections"
+	"app/handlers/rentreceipts"
 	"app/handlers/signedcopies"
 	"app/handlers/signedcopyreports"
+	"app/handlers/tenancies"
 	"app/handlers/tokens"
 	"app/handlers/unitphotos"
 	"app/handlers/units"
@@ -112,7 +114,12 @@ func API(route *routing.Router, cfg *config.Config) {
 	portal.Post("/deals/{deal}/owner-units/approval", ownerunitapprovals.Store)
 	portal.Post("/deals/{deal}/owner-units/return", ownerunitreturns.Store)
 
+	portal.Get("/units/{unit}", units.Show)
 	portal.Patch("/units/{unit}", units.Update)
+	portal.Post("/units/{unit}/tenancies", tenancies.Store)
+	portal.Patch("/tenancies/{tenancy}", tenancies.Update)
+	portal.Post("/rent/{rent}/receipts", rentreceipts.Store)
+	portal.Delete("/rent/{rent}/receipts/{receipt}", rentreceipts.Destroy)
 	portal.Post("/units/{unit}/photos", unitphotos.Store)
 	portal.Delete("/units/{unit}/photos/{file}", unitphotos.Destroy)
 	portal.Post("/units/{unit}/videos", unitvideos.Store).Limits(videos)

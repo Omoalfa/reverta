@@ -7,6 +7,7 @@ import type { Deal, Unit } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ChoiceCards, Field, Select, TextArea } from '../../components/Field'
 import { FormError } from '../../components/FormError'
+import { Skeleton } from '../../components/Skeleton'
 import { PhotoManager } from '../../components/PhotoManager'
 import { RemoveButton } from '../../components/RemoveButton'
 import { UploadButton } from '../../components/UploadButton'
@@ -14,8 +15,9 @@ import { digits, formatDate, grouped } from '../../lib/format'
 import { LoadedDeal } from '../deals/LoadedDeal'
 import { Gallery } from '../properties/Gallery'
 import type { Viewer } from '../proposals/proposal'
-import { useAddUnitFile, useRemoveUnitFile, useSaveUnit } from './api'
+import { useAddUnitFile, useRemoveUnitFile, useSaveUnit, useUnitDetail } from './api'
 import { FacilityList, FacilityPicker } from './Facilities'
+import { TenantsCard } from './Tenants'
 import { formatRent, rentCycles } from './unit'
 
 const maxVideos = 3
@@ -57,6 +59,8 @@ function UnitDetail({ unit, deal, viewer, other }: { unit: Unit; deal: Deal; vie
         </p>
       </header>
 
+      {/* Rent is what people come back for, so it comes before setting the unit up. */}
+      <Tenants unitId={unit.id} manages={manages} />
       {manages ? <SetUp unit={unit} shared={deal.property.unit_facilities} /> : <AsOffered unit={unit} />}
 
       {round.length > 1 && (
@@ -66,6 +70,28 @@ function UnitDetail({ unit, deal, viewer, other }: { unit: Unit; deal: Deal; vie
         </nav>
       )}
     </article>
+  )
+}
+
+// Tenants load with the unit's own page, since the deal only carries each unit's current one.
+function Tenants({ unitId, manages }: { unitId: number; manages: boolean }) {
+  const detail = useUnitDetail(unitId)
+  if (detail.data) return <TenantsCard unit={detail.data} manages={manages} />
+
+  return (
+    <section aria-label="Tenants" className="flex flex-col gap-3 rounded-md border border-line bg-surface p-5 md:p-6">
+      <h3 className="text-h4">Tenants</h3>
+      {detail.isError ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 text-body-sm text-danger">
+          The tenants didn’t load.
+          <button type="button" onClick={() => detail.refetch()} className="rv-btn h-11 md:h-10">
+            Try again
+          </button>
+        </p>
+      ) : (
+        <Skeleton className="h-24 rounded-md" />
+      )}
+    </section>
   )
 }
 

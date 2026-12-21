@@ -45,7 +45,7 @@ Stack: **Laravel for Go** (`go.laravel.com`, v0.3.0, beta) backend and **React 1
     - Every unit is listed for rent as soon as the owner's units are settled.
     - Each unit has a manager, who sets it up, lets it and collects its rent: the developer, or the owner for their own units once approved. Both sides see everything about every unit, including prices and tenants.
     - Rent can be paid two ways. The manager fills in the tenant's details, collects the rent by hand and records it, or shares a payment link with the tenant. Both will also work for units outside a deal.
-    - Rent is yearly (the default), monthly or daily.
+    - Rent is yearly (the default), monthly or daily. Rent falls due on each anniversary of the start date and is overdue after `RENT_GRACE_DAYS` (5). A period shows 30 days before it falls due, and the first one at once, so rent paid ahead can be recorded. A daily let is one period for the whole stay. A tenant who leaves partway through a period pays their share of it. A unit has one tenant at a time.
     - The owner's share is worked out on all the rent actually collected, with no costs taken off. The developer sends it by hand, from their wallet on the platform or outside it with evidence attached, and the owner confirms they got it. Nothing is split automatically.
     - Later: a tenant platform where vetted tenants apply, pay directly and report maintenance. Who pays for repairs to the owner's units during the lease is left open for now.
 
@@ -204,7 +204,9 @@ All tables have `id`, `created_at`, `updated_at`. **No database enums:** status 
 | POST /deals/:id/owner-units/approval, /return | owner | `ownerunitapprovals`, `ownerunitreturns` | decision 11 |
 | PUT /deals/:id/facilities | developer | `facilities` (shared by every unit) | decision 11 |
 | PATCH /units/:id; POST, DELETE /units/:id/photos, /videos | the unit's manager | `units`, `unitphotos`, `unitvideos` | LS-2 |
-| POST /units/:id/tenancies; POST /tenancies/:id/payments | the unit's manager | `tenancies`, `rentpayments` | LS-2, LS-3 |
+| GET /units/:id | the unit's manager, both sides of its deal | `units.Show` (tenants and their rent) | LS-3 |
+| POST /units/:id/tenancies; PATCH /tenancies/:id | the unit's manager | `tenancies` (let a listed unit; set, move or clear the end date) | LS-2 |
+| POST, DELETE /rent/:id/receipts | the unit's manager | `rentreceipts` (rent collected by hand; a mistake can be taken off within a day) | LS-3 |
 | GET /notifications (+ unread count); PATCH /notifications/:id; POST /notifications/read-all | any | `notifications` | NT-1, NT-2 |
 | GET /files/:signed | signed URL | `files` (streams from the private disk) | PR-2, DL-3 |
 

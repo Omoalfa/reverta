@@ -104,5 +104,5 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return Respond(r, unit.ID, http.StatusOK)
+	return Detail(r, unit.ID, http.StatusOK)
 }

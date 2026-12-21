@@ -53,6 +53,7 @@ type Tenancy struct {
 	UnitID      int64      `json:"unit_id"`
 	TenantName  string     `json:"tenant_name"`
 	TenantPhone string     `json:"tenant_phone"`
+	TenantEmail *string    `json:"tenant_email"`
 	RentKobo    int64      `json:"rent_kobo"`
 	RentCycle   RentCycle  `json:"rent_cycle"`
 	StartDate   date.Date  `json:"start_date"`
@@ -76,15 +77,17 @@ const (
 // RentPayment is the rent for one period of a tenancy: a year, a month, or a whole shortlet stay. Rent is due
 // in advance on PeriodStart; PeriodEnd is the day the next period would begin...
 type RentPayment struct {
-	ID             int64      `json:"id"`
-	TenancyID      int64      `json:"tenancy_id"`
-	PeriodStart    date.Date  `json:"period_start"`
-	PeriodEnd      date.Date  `json:"period_end"`
-	AmountDueKobo  int64      `json:"amount_due_kobo"`
-	AmountPaidKobo int64      `json:"amount_paid_kobo" db:",default"`
-	PaidAt         *time.Time `json:"paid_at"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID             int64     `json:"id"`
+	TenancyID      int64     `json:"tenancy_id"`
+	PeriodStart    date.Date `json:"period_start"`
+	PeriodEnd      date.Date `json:"period_end"`
+	AmountDueKobo  int64     `json:"amount_due_kobo"`
+	AmountPaidKobo int64     `json:"amount_paid_kobo" db:",default"`
+	// PaidAt is when the last of the rent came in.
+	PaidAt    *time.Time         `json:"paid_at"`
+	Receipts  db.JSON[[]Receipt] `json:"receipts" db:",default"`
+	CreatedAt time.Time          `json:"created_at"`
+	UpdatedAt time.Time          `json:"updated_at"`
 
 	Tenancy *Tenancy `json:"tenancy,omitzero" model:"belongs_to"`
 }
@@ -102,4 +105,58 @@ func (r RentPayment) Status(today date.Date, graceDays int) RentStatus {
 	default:
 		return RentUpcoming
 	}
+}
+
+// Ways a manager can say they were paid.
+const (
+	PaidByTransfer = "transfer"
+	PaidInCash     = "cash"
+	PaidByPOS      = "pos"
+	PaidOtherwise  = "other"
+)
+
+// A Receipt is money the manager says they collected for a period. ID tells receipts apart, so a mistake can be taken off.
+type Receipt struct {
+	ID         string    `json:"id"`
+	AmountKobo int64     `json:"amount_kobo"`
+	PaidOn     date.Date `json:"paid_on"`
+	Method     string    `json:"method"`
+	Note       string    `json:"note,omitempty"`
+	RecordedBy int64     `json:"recorded_by"`
+	RecordedAt time.Time `json:"recorded_at"`
+}
+
+// RentPeriod is one stretch of a tenancy and the rent due for it.
+type RentPeriod struct {
+	Start, End date.Date
+	DueKobo    int64
+}
+
+// Period is the tenancy's i-th period, counting from 0. Rent falls due on each anniversary of the start date, yearly or
+// monthly. A daily let is one period for the whole stay. A last period cut short by the end date costs its share of the
+// full rent. False means the tenancy has ended by then.
+func (t Tenancy) Period(i int) (RentPeriod, bool) {
+	var start, natural date.Date
+	switch t.RentCycle {
+	case RentPerDay:
+		if i > 0 || t.EndDate == nil {
+			return RentPeriod{}, false
+		}
+		return RentPeriod{Start: t.StartDate, End: *t.EndDate, DueKobo: t.RentKobo * int64(t.StartDate.DaysUntil(*t.EndDate))}, true
+	case RentPerMonth:
+		start, natural = t.StartDate.AddMonths(i), t.StartDate.AddMonths(i+1)
+	default:
+		start, natural = t.StartDate.AddYears(i), t.StartDate.AddYears(i+1)
+	}
+	if t.EndDate != nil && !start.Before(*t.EndDate) {
+		return RentPeriod{}, false
+	}
+
+	period := RentPeriod{Start: start, End: natural, DueKobo: t.RentKobo}
+	if t.EndDate != nil && t.EndDate.Before(natural) {
+		period.End = *t.EndDate
+		period.DueKobo = t.RentKobo * int64(start.DaysUntil(period.End)) / int64(start.DaysUntil(natural))
+	}
+
+	return period, true
 }

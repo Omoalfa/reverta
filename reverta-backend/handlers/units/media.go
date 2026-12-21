@@ -49,7 +49,7 @@ func AddFile(r *web.Request, unit models.Unit, column, field string, upload *web
 		return web.InvalidErrors(invalid)
 	}
 
-	return Respond(r, unit.ID, http.StatusCreated)
+	return Detail(r, unit.ID, http.StatusCreated)
 }
 
 // RemoveFile takes the photo or video in the URL off the unit and deletes it.
@@ -70,5 +70,5 @@ func RemoveFile(r *web.Request, column string, files func(models.Unit) []models.
 		return web.Fail(err)
 	}
 
-	return Respond(r, unit.ID, http.StatusOK)
+	return Detail(r, unit.ID, http.StatusOK)
 }
