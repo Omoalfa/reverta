@@ -36,4 +36,5 @@ var All = []db.Migration{
 	{Name: "2026_12_18_090000_let_units_have_a_manager", Run: letUnitsHaveAManager},
 	{Name: "2026_12_18_110000_set_units_up_for_rent", Run: setUnitsUpForRent},
 	{Name: "2026_12_18_130000_list_units_when_settled", Run: listUnitsWhenSettled},
+	{Name: "2026_12_19_090000_record_rent_by_hand", Run: recordRentByHand},
 }

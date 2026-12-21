@@ -19,6 +19,8 @@ type Services struct {
 	EscrowDays int
 	// MilestoneDays is how long the owner has to answer a submitted milestone, or the units chosen for them, before it counts as approved.
 	MilestoneDays int
+	// RentGraceDays is how long after rent falls due it counts as overdue.
+	RentGraceDays int
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -27,6 +29,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Payments:      payments.FromEnv(env),
 		EscrowDays:    env.Value("ESCROW_DAYS", 14, wholeDays),
 		MilestoneDays: env.Value("MILESTONE_DAYS", 7, wholeDays),
+		RentGraceDays: env.Value("RENT_GRACE_DAYS", 5, wholeDays),
 	}
 }
 

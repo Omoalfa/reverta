@@ -1,0 +1,84 @@
+# Run the backend locally the way it runs in production: the same image, one process per container.
+#
+#   1. Build, then put an APP_KEY in a .env file next to this one (it's gitignored):
+#        docker compose build
+#        echo "APP_KEY=$(docker run --rm -e APP_ENV=local reverta-backend:local key:generate --show)" > .env
+#      (APP_ENV=local because in production the app refuses to start any command without PAYMENT_GATEWAY)
+#   2. docker compose up --build
+#   3. Open http://localhost:8000 (admin at /admin, health at /up)
+#
+# Optional demo data:  docker compose run --rm migrate db:seed --force
+#
+# Order on start: postgres becomes healthy -> migrate runs and exits 0 -> app and scheduler start.
+# A failed migration stops the app from starting, as it will in a real deploy.
+
+name: reverta
+
+x-backend: &backend
+  build:
+    context: ./reverta-backend
+  image: reverta-backend:local
+  environment: &backend-env
+    # local, not production: the sandbox payment gateway (no real money) only runs in local
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?put APP_KEY in .env, see the top of compose.yaml}
+    APP_URL: http://localhost:8000
+    PORTAL_URL: http://localhost:5174
+    DATABASE_URL: postgres://reverta:reverta@postgres:5432/reverta?sslmode=disable
+    PAYMENT_GATEWAY: sandbox
+  volumes:
+    - storage:/app/storage
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: reverta
+      POSTGRES_PASSWORD: reverta
+      POSTGRES_DB: reverta
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # No published port: only the other containers reach it, so it never clashes with a Postgres
+    # already running on this machine.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reverta -d reverta"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: ["migrate", "--force"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *backend
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  scheduler:
+    <<: *backend
+    # Exactly one scheduler: it charges rent daily, so a second copy would charge twice.
+    command: ["schedule:work"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  storage:

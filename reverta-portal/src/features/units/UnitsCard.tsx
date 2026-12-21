@@ -7,7 +7,8 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { FormError } from '../../components/FormError'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
-import { formatDate, plural } from '../../lib/format'
+import { formatDate, formatNaira, plural } from '../../lib/format'
+import { today } from '../deals/draft'
 import { NoteDialog } from '../proposals/NoteDialog'
 import type { Viewer } from '../proposals/proposal'
 import { useAcceptOwnerUnits, useReturnOwnerUnits, useSaveFacilities } from './api'
@@ -23,6 +24,7 @@ export function UnitsCard({ deal, viewer, other }: Sides) {
 
   const listed = units.filter(({ listed_at }) => listed_at).length
   const unpriced = units.filter(({ rent_kobo }) => rent_kobo === null).length
+  const rented = units.filter(({ tenant }) => tenant && tenant.start_date <= today()).length
 
   return (
     <section aria-label="Units" className="flex flex-col gap-6 rounded-md border border-line bg-surface p-5 md:p-6">
@@ -30,6 +32,7 @@ export function UnitsCard({ deal, viewer, other }: Sides) {
         <h3 className="text-h4">Units</h3>
         <p className="text-body-sm text-ink-muted rv-figure">
           {plural(units.length, 'unit')}, {listed ? 'listed for rent' : 'not listed yet'}
+          {rented > 0 && `, ${rented} let`}
           {unpriced > 0 && `, ${unpriced} without a price`}
         </p>
       </div>
@@ -69,6 +72,12 @@ function UnitRow({ unit, deal, viewer, other }: Sides & { unit: Unit }) {
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-label wrap-anywhere">{unit.label}</span>
         <span className={`text-body-sm rv-figure ${unit.rent_kobo === null ? 'text-warning' : 'text-ink-muted'}`}>{formatRent(unit)}</span>
+        {unit.tenant && (
+          <span className="text-body-sm text-ink-muted wrap-anywhere">
+            {unit.tenant.start_date > today() ? 'Next tenant' : 'Let to'} {unit.tenant.tenant_name}
+            {unit.tenant.overdue_kobo > 0 && <span className="text-danger rv-figure">, {formatNaira(unit.tenant.overdue_kobo)} overdue</span>}
+          </span>
+        )}
         {unit.for_owner && (
           <span className="rv-badge rv-badge-info w-fit max-w-full">
             {viewer === 'owner' ? 'Yours' : `${other}’s`}

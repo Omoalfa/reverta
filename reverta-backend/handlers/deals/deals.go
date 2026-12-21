@@ -135,11 +135,21 @@ func unitsOf(r *web.Request, deal models.Deal) ([]units.UnitView, error) {
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]int64, len(found))
+	for i, unit := range found {
+		ids[i] = unit.ID
+	}
+	tenants, err := units.Occupancies(r, ids)
+	if err != nil {
+		return nil, err
+	}
+
 	views := make([]units.UnitView, len(found))
 	for i, unit := range found {
 		if views[i], err = units.Present(r, *deal.Property, unit); err != nil {
 			return nil, err
 		}
+		views[i].Tenant = tenants[unit.ID]
 	}
 
 	return views, nil
@@ -196,6 +206,11 @@ func Conflict(err error) error {
 		actions.ErrNoOwnerUnits:           "This deal gives the owner no units.",
 		actions.ErrOwnerUnitsNotOpen:      "The owner's units are already with the owner, or approved.",
 		actions.ErrOwnerUnitsNotSubmitted: "The units aren't waiting for your answer any more.",
+		actions.ErrNotListed:              "The unit has to be listed first. That happens once the owner's units are settled.",
+		actions.ErrTenancyOverlap:         "Someone else rents this unit for part of that time. Check the dates.",
+		actions.ErrRentAfterEnd:           "Rent was recorded for time after that date. Take those receipts off first, or choose a later date.",
+		actions.ErrOverpaid:               "That's more than is still due for this period.",
+		actions.ErrReceiptSettled:         "A receipt can only be taken off within a day of recording it.",
 		actions.ErrMoneyDisputed:          "The payment is disputed with the bank, so its money is frozen. Contact Reverta.",
 	} {
 		if errors.Is(err, refusal) {

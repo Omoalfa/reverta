@@ -21,6 +21,8 @@ type UnitView struct {
 	OwnFacilities bool                  `json:"own_facilities"`
 	Photos        []properties.FileLink `json:"photos"`
 	Videos        []properties.FileLink `json:"videos"`
+	// Tenant is who rents it today, or who moves in next. Nil when nobody does.
+	Tenant *Occupancy `json:"tenant"`
 }
 
 func Present(ctx context.Context, property models.Property, unit models.Unit) (UnitView, error) {
@@ -62,20 +64,4 @@ func Managed(r *web.Request) (models.Unit, error) {
 	}
 
 	return unit, auth.Authorize(r, policies.ManageUnit(&unit))
-}
-
-// Respond answers with the unit as it now stands.
-func Respond(r *web.Request, id int64, status int) *web.Response {
-	unit, err := model.Query[models.Unit]().With("property").Find(r, id)
-	if err != nil {
-		return web.Fail(err)
-	}
-	property := *unit.Property
-	unit.Property = nil
-	view, err := Present(r, property, unit)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(view).WithStatus(status)
 }

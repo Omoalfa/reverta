@@ -226,6 +226,65 @@ export type Unit = {
   videos: FileLink[]
   /** When it went up for rent. */
   listed_at: string | null
+  /** Who rents it today, or moves in next. */
+  tenant: Occupancy | null
+}
+
+export type Occupancy = {
+  tenancy_id: number
+  tenant_name: string
+  /** YYYY-MM-DD. */
+  start_date: string
+  end_date: string | null
+  /** Unpaid on periods that have started, and the part of that past the grace days. */
+  owing_kobo: number
+  overdue_kobo: number
+}
+
+/** A unit with everyone who has rented it, newest first. */
+export type UnitDetail = Unit & { tenancies: Tenancy[]; grace_days: number }
+
+export type Tenancy = {
+  id: number
+  unit_id: number
+  tenant_name: string
+  tenant_phone: string
+  tenant_email: string | null
+  rent_kobo: number
+  rent_cycle: RentCycle
+  /** YYYY-MM-DD. The tenant leaves on the end date; null while it runs on. */
+  start_date: string
+  end_date: string | null
+  /** Newest first. */
+  periods: RentPeriod[]
+  owing_kobo: number
+  overdue_kobo: number
+}
+
+export type RentPeriod = {
+  id: number
+  tenancy_id: number
+  /** YYYY-MM-DD. Rent falls due on the first day; the period ends the day before `period_end`. */
+  period_start: string
+  period_end: string
+  amount_due_kobo: number
+  amount_paid_kobo: number
+  paid_at: string | null
+  receipts: Receipt[]
+  status: 'paid' | 'partial' | 'overdue' | 'upcoming'
+}
+
+export type PaymentMethod = 'transfer' | 'cash' | 'pos' | 'other'
+
+export type Receipt = {
+  id: string
+  amount_kobo: number
+  /** YYYY-MM-DD. */
+  paid_on: string
+  method: PaymentMethod
+  note?: string
+  recorded_by: number
+  recorded_at: string
 }
 
 export type Milestone = {

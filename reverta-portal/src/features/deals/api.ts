@@ -25,7 +25,7 @@ export function useAgreementDocument(dealId: number, version: number) {
 // refusal as well: it means the other side got there first, and the fresh copy shows what they did.
 export function useRefresh() {
   const queryClient = useQueryClient()
-  const refresh = () => Promise.all(['deals', 'proposals', 'properties'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
+  const refresh = () => Promise.all(['deals', 'proposals', 'properties', 'units'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
 
   return {
     onSuccess: refresh,

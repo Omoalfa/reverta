@@ -1,7 +1,7 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api, upload } from '../../api/client'
-import type { Deal, RentCycle, Unit } from '../../api/types'
+import type { Deal, PaymentMethod, RentCycle, UnitDetail } from '../../api/types'
 import { useRefresh } from '../deals/api'
 
 export type UnitInput = {
@@ -15,7 +15,7 @@ export type UnitInput = {
 
 export function useSaveUnit(unitId: number) {
   return useMutation({
-    mutationFn: (input: UnitInput) => api<Unit>(`/units/${unitId}`, { method: 'PATCH', body: input }),
+    mutationFn: (input: UnitInput) => api<UnitDetail>(`/units/${unitId}`, { method: 'PATCH', body: input }),
     ...useRefresh(),
   })
 }
@@ -25,7 +25,7 @@ export function useAddUnitFile(unitId: number, kind: 'photo' | 'video') {
     mutationFn: ({ file, onProgress }: { file: File; onProgress: (fraction: number) => void }) => {
       const form = new FormData()
       form.append(kind, file)
-      return upload<Unit>(`/units/${unitId}/${kind}s`, form, onProgress)
+      return upload<UnitDetail>(`/units/${unitId}/${kind}s`, form, onProgress)
     },
     ...useRefresh(),
   })
@@ -33,7 +33,7 @@ export function useAddUnitFile(unitId: number, kind: 'photo' | 'video') {
 
 export function useRemoveUnitFile(unitId: number, kind: 'photo' | 'video') {
   return useMutation({
-    mutationFn: (key: string) => api<Unit>(`/units/${unitId}/${kind}s/${key}`, { method: 'DELETE' }),
+    mutationFn: (key: string) => api<UnitDetail>(`/units/${unitId}/${kind}s/${key}`, { method: 'DELETE' }),
     ...useRefresh(),
   })
 }
@@ -62,6 +62,55 @@ export function useAcceptOwnerUnits(dealId: number) {
 export function useReturnOwnerUnits(dealId: number) {
   return useMutation({
     mutationFn: ({ note }: { version: number; note: string }) => api<Deal>(`/deals/${dealId}/owner-units/return`, { method: 'POST', body: { note } }),
+    ...useRefresh(),
+  })
+}
+
+export function useUnitDetail(unitId: number) {
+  return useQuery({
+    queryKey: ['units', unitId],
+    queryFn: () => api<UnitDetail>(`/units/${unitId}`),
+    // Photo links don't expire, but tenants and rent change from the other side too.
+    refetchInterval: 10 * 60_000,
+  })
+}
+
+export type TenancyInput = {
+  tenant_name: string
+  tenant_phone: string
+  tenant_email: string
+  rent_kobo: number
+  rent_cycle: RentCycle
+  start_date: string
+  end_date: string | null
+}
+
+export function useAddTenant(unitId: number) {
+  return useMutation({
+    mutationFn: (input: TenancyInput) => api<UnitDetail>(`/units/${unitId}/tenancies`, { method: 'POST', body: input }),
+    ...useRefresh(),
+  })
+}
+
+export function useSetTenancyEnd(tenancyId: number) {
+  return useMutation({
+    mutationFn: (endDate: string | null) => api<UnitDetail>(`/tenancies/${tenancyId}`, { method: 'PATCH', body: { end_date: endDate } }),
+    ...useRefresh(),
+  })
+}
+
+export type ReceiptInput = { amount_kobo: number; paid_on: string; method: PaymentMethod; note: string }
+
+export function useRecordRent(periodId: number) {
+  return useMutation({
+    mutationFn: (input: ReceiptInput) => api<UnitDetail>(`/rent/${periodId}/receipts`, { method: 'POST', body: input }),
+    ...useRefresh(),
+  })
+}
+
+export function useRemoveReceipt(periodId: number) {
+  return useMutation({
+    mutationFn: (receiptId: string) => api<UnitDetail>(`/rent/${periodId}/receipts/${receiptId}`, { method: 'DELETE' }),
     ...useRefresh(),
   })
 }
